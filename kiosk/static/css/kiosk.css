@@ -1,0 +1,29 @@
+body {
+  margin: 0;
+  background: #faf7f2;
+  color: #241b15;
+  font: 28px/1.5 system-ui, sans-serif;
+}
+main {
+  max-width: 56rem;
+  margin: auto;
+  padding: 2rem;
+}
+h1 { font-size: 40px; }
+.action {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 96px;
+  margin: 0 16px 16px 0;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 8px;
+  background: #302016;
+  color: #fff;
+  font: inherit;
+}
+.action:disabled {
+  background: #ddd6ce;
+  color: #423a33;
+}

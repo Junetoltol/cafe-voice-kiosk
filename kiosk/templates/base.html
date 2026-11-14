@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}카페 키오스크{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/kiosk.css') }}">
+</head>
+<body>
+  <main data-screen="{% block screen %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

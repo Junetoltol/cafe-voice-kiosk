@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block screen %}SCR-02{% endblock %}
+{% block title %}메뉴 목록{% endblock %}
+{% block content %}
+<a href="{{ url_for('order.home') }}">처음으로</a>
+<h1>메뉴 목록</h1>
+{% for category in categories %}
+  <section>
+    <h2>{{ category.name }}</h2>
+    <ul>
+    {% for item in category['items'] %}
+      <li>{{ item.name }} · {{ "{:,}".format(item.price) }}원{% if item.is_sold_out %} · 품절{% endif %}</li>
+    {% else %}
+      <li>등록된 메뉴가 없습니다.</li>
+    {% endfor %}
+    </ul>
+  </section>
+{% else %}
+  <p>등록된 메뉴가 없습니다.</p>
+{% endfor %}
+{% endblock %}
