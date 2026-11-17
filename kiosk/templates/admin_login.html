@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block screen %}SCR-10{% endblock %}
+{% block title %}관리자 로그인{% endblock %}
+{% block content %}
+<h1>관리자 로그인</h1>
+<form id="login">
+  <label for="pin">PIN 6자리</label>
+  <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off">
+  <button class="action" type="submit">로그인</button>
+</form>
+<p class="error" id="msg" role="alert"></p>
+<a class="small" href="{{ url_for('order.home') }}">처음으로</a>
+<script>
+document.getElementById("login").onsubmit = async (e) => {
+  e.preventDefault();
+  const res = await fetch("/admin/login", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pin: document.getElementById("pin").value }) });
+  const d = await res.json();
+  if (res.ok) location.href = d.next; else document.getElementById("msg").textContent = d.error;
+  document.getElementById("pin").value = "";
+};
+</script>
+{% endblock %}

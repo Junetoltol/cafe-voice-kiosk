@@ -1,0 +1,45 @@
+// 고객 화면 공통: API 호출, 큰 글씨(FR-C13), 무입력 초기화(FR-C12)
+const api = async (path, body) => {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || "잠시 후 다시 시도해 주세요."), { data });
+  return data;
+};
+const won = (n) => Number(n).toLocaleString("ko-KR");
+
+// FR-C13: 큰 글씨 1.5배. 화면을 옮겨도 유지한다.
+function initBigText() {
+  const apply = () => document.body.classList.toggle("big", sessionStorage.getItem("big") === "1");
+  const btn = document.getElementById("btn-big");
+  if (btn) btn.onclick = () => { sessionStorage.setItem("big", sessionStorage.getItem("big") === "1" ? "0" : "1"); apply(); };
+  apply();
+}
+
+// FR-C12 (BUG-004): 90초 동안 입력이 없으면 10초 확인 창, 응답이 없으면 처음 화면으로
+const IDLE_MS = 90000, CONFIRM_SEC = 10;
+function initIdleReset(onReset) {
+  const dialog = document.getElementById("idle-dialog");
+  let idleTimer, countTimer;
+  const reset = () => {
+    clearTimeout(idleTimer); clearInterval(countTimer);
+    if (dialog.open) dialog.close();
+    idleTimer = setTimeout(ask, IDLE_MS);
+  };
+  const ask = () => {
+    let left = CONFIRM_SEC;
+    document.getElementById("idle-sec").textContent = left;
+    dialog.showModal();
+    countTimer = setInterval(() => {
+      left -= 1;
+      document.getElementById("idle-sec").textContent = left;
+      if (left <= 0) { clearInterval(countTimer); onReset(); }
+    }, 1000);
+  };
+  document.getElementById("idle-continue").onclick = reset;
+  ["pointerdown", "keydown"].forEach((e) => document.addEventListener(e, () => { if (!dialog.open) reset(); }, true));
+  reset();
+  return { reset, ask };
+}
+
+function goHome() { sessionStorage.removeItem("cart"); location.href = "/"; }

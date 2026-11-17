@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block screen %}SCR-07{% endblock %}
+{% block title %}말로 주문{% endblock %}
+{% block content %}
+<nav class="top">
+  <a class="small" href="{{ url_for('order.home') }}">처음으로</a>
+  <a class="small" href="{{ url_for('order.menu') }}">터치로 주문</a>
+</nav>
+<section id="scr-07">
+  <h1>말로 주문하기</h1>
+  <p>버튼을 누르고 "아이스 아메리카노 두 잔이랑 크로플 하나"처럼 말씀해 주세요. 한 번에 세 가지까지 주문할 수 있어요.</p>
+  <button class="action" id="rec" type="button" {% if not available %}disabled{% endif %}>● 말하기 시작</button>
+  <meter id="level" min="0" max="1" value="0" aria-label="음량"></meter>
+  <p id="rec-state" aria-live="polite">{% if not available %}지금은 터치로 주문해 주세요{% endif %}</p>
+  <details>
+    <summary>직원 시험용 문장 입력</summary>
+    <input id="test-text" type="text" placeholder="인식된 문장을 입력">
+    <button class="small" id="test-run" type="button">확인</button>
+  </details>
+</section>
+<section id="scr-08" data-screen="SCR-08" hidden>
+  <h1>이렇게 주문할까요?</h1>
+  <p>들은 말: <q id="heard"></q></p>
+  <ul id="candidates" class="lines"></ul>
+  <p id="voice-note" class="error" role="status"></p>
+  <p class="total">합계 <b id="voice-sum">0</b>원</p>
+  <div class="row"><button class="small" id="again" type="button">다시 말하기</button>
+    <button class="action" id="to-cart" type="button">장바구니에 담기</button></div>
+</section>
+<dialog id="idle-dialog">
+  <h2>주문을 계속하시겠어요?</h2>
+  <p><b id="idle-sec">10</b>초 뒤 처음 화면으로 돌아갑니다.</p>
+  <button class="action" type="button" id="idle-continue">계속 주문하기</button>
+</dialog>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/voice.js') }}"></script>
+{% endblock %}

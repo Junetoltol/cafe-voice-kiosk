@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block screen %}SCR-12{% endblock %}
+{% block title %}품절 관리{% endblock %}
+{% block content %}
+<nav class="top"><h1>품절 관리</h1><button class="small" id="logout" type="button">로그아웃</button></nav>
+<p>품절로 바꾸면 고객 화면에 3초 안에 반영됩니다.</p>
+<table><thead><tr><th>메뉴</th><th>가격</th><th>상태</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="error" id="msg" role="alert"></p>
+<script>
+async function load() {
+  const { categories } = await (await fetch("/api/menu")).json();
+  document.getElementById("rows").innerHTML = categories.flatMap((c) => c.items).map((m) => `
+    <tr><td>${m.name}</td><td>${m.price.toLocaleString()}원</td>
+    <td><button class="small" data-id="${m.id}" data-sold="${m.sold_out ? 0 : 1}">${m.sold_out ? "판매 재개" : "품절로 바꾸기"}</button></td></tr>`).join("");
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  const res = await fetch(`/api/admin/menu/${b.dataset.id}/soldout`, { method: "POST",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sold_out: b.dataset.sold === "1" }) });
+  if (res.status === 401) location.href = "/admin/login";
+  else if (!res.ok) document.getElementById("msg").textContent = (await res.json()).error;
+  load();
+});
+document.getElementById("logout").onclick = async () => {
+  location.href = (await (await fetch("/admin/logout", { method: "POST" })).json()).next;
+};
+load();
+</script>
+{% endblock %}

@@ -9,12 +9,14 @@ python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 # macOS: source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m kiosk
+python -m kiosk --seed-demo   # 메뉴가 비어 있으면 시연용 예시 메뉴를 넣는다
 ```
 
-- 고객 대기 및 메뉴 목록은 `http://127.0.0.1:5000/`에서 확인한다.
-- 직원 주문 현황과 관리자 로그인 화면의 시작점은 각각 `/staff`와 `/admin/login`이다. 현재는 화면 자리만 제공한다.
-- 첫 실행에서 `instance/kiosk.db`를 초기화한다. 실제 매장 메뉴 입력과 주문 기능은 후속 작업이다.
+- 고객 화면 `http://127.0.0.1:5000/`(SCR-01) → `/menu`(SCR-02~06), 음성 주문 `/voice`(SCR-07~08).
+- 직원 주문 현황 `/staff`(SCR-09)는 보조 모니터에 띄운다. 1초마다 새 주문을 가져온다.
+- 관리자: SCR-01 우측 상단을 5초 누르거나 `/admin/login`(SCR-10). 최초 PIN은 `000000`이며 PIN 변경(FR-A11)은 후속 작업이다. 로그인 후 품절 관리(SCR-12).
+- 음성 주문은 `requirements-voice.txt` 설치 후 환경 변수 `KIOSK_STT_MODEL`에 faster-whisper 모델 폴더를 지정해야 켜진다. 없으면 터치 주문만 쓴다.
+- 첫 실행에서 `instance/kiosk.db`를 초기화한다. 예시 메뉴(`kiosk/repository/demo_seed.sql`)는 비틀쥬스 실제 메뉴로 바꾼다.
 - 테스트는 `python -m unittest discover -s tests -v`로 실행한다.
 
 ## 구성
@@ -22,8 +24,8 @@ python -m kiosk
 - `kiosk/templates/`, `kiosk/static/` — 고객·음성·직원·관리자 화면
 - `kiosk/controllers/` → `kiosk/services/` → `kiosk/repository/` — Flask Blueprint, 업무 처리, SQLite 접근
 - `kiosk/domain/` — 메뉴·주문·설정 도메인 모듈
-- `kiosk/workers/voice.py` — 한국어 faster-whisper 로컬 모델 어댑터. `requirements-voice.txt`는 선택 설치용이다. 모델 경로를 명시해야 하며 프로세스·작업 큐·녹음 연동은 후속 작업이다. 그동안 고객 화면에서 음성 주문을 비활성화한다.
-- `tests/` — 초기 실행 및 SQLite 검증
+- `kiosk/workers/voice.py` — 한국어 faster-whisper 로컬 모델 어댑터. `requirements-voice.txt`는 선택 설치용이다. `VoiceProcess`가 별도 프로세스 하나에서 실행한다. 모델이 없으면 고객 화면에서 음성 주문을 비활성화한다.
+- `tests/` — 초기 실행, 주문·직원·음성·관리자 검증. 테스트 이름의 `TC_<요구사항 ID>`가 테스트 케이스 ID다.
 
 서버는 127.0.0.1에만 바인딩한다. 설계상 고객·관리자 화면은 24인치 세로 터치 모니터, 직원 화면은 같은 PC의 보조 모니터에서 사용한다. 주문에는 모의 결제를 사용하며 음성·인식 문장·실제 결제 정보는 저장하지 않는다.
 
