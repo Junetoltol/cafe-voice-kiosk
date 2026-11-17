@@ -1,8 +1,32 @@
 {% extends "base.html" %}
 {% block screen %}SCR-01{% endblock %}
 {% block content %}
-<h1>카페 키오스크</h1>
+<div id="admin-corner" aria-hidden="true"></div>
+<h1>비틀쥬스 주문</h1>
 <a class="action" href="{{ url_for('order.menu') }}">터치로 주문</a>
+{% if voice_available %}
+<a class="action" href="{{ url_for('voice.page') }}">말로 주문</a>
+{% else %}
 <button class="action" disabled aria-describedby="voice-message">말로 주문</button>
 <p id="voice-message">지금은 터치로 주문해 주세요</p>
+{% endif %}
+<section class="ready" aria-live="polite">
+  <h2>준비 완료</h2>
+  <p id="ready-numbers">-</p>
+</section>
+<script>
+// FR-S05, IF-06: 준비완료 번호 3초 폴링
+async function ready() {
+  try {
+    const r = await (await fetch("/api/orders/ready")).json();
+    document.getElementById("ready-numbers").textContent = r.ready.length ? r.ready.join("  ") : "-";
+  } catch (e) {}
+}
+ready(); setInterval(ready, 3000);
+// DT-03: 우측 상단 150×150 영역을 5초 누르면 관리자 로그인
+const corner = document.getElementById("admin-corner"); let hold;
+corner.addEventListener("pointerdown", () => { hold = setTimeout(() => location.href = "/admin/login", 5000); });
+["pointerup", "pointerleave", "pointercancel"].forEach((e) => corner.addEventListener(e, () => clearTimeout(hold)));
+sessionStorage.removeItem("cart");
+</script>
 {% endblock %}

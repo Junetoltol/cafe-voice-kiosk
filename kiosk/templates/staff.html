@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block screen %}SCR-09{% endblock %}
+{% block title %}직원 주문 현황{% endblock %}
+{% block content %}
+<nav class="top"><h1>직원 주문 현황</h1>
+  <button class="small" id="sound" type="button">알림음 켜기</button></nav>
+<div class="staff">
+  <section><h2>접수 <span id="n-접수"></span></h2><div id="col-접수"></div></section>
+  <section><h2>준비완료 <span id="n-준비완료"></span></h2><div id="col-준비완료"></div></section>
+</div>
+<script src="{{ url_for('static', filename='js/staff.js') }}"></script>
+{% endblock %}

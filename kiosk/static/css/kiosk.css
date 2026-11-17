@@ -4,12 +4,14 @@ body {
   color: #241b15;
   font: 28px/1.5 system-ui, sans-serif;
 }
+body.big { font-size: 42px; }  /* FR-C13: 1.5배 */
 main {
   max-width: 56rem;
   margin: auto;
   padding: 2rem;
 }
-h1 { font-size: 40px; }
+h1 { font-size: 1.43em; }
+h2 { font-size: 1.15em; }
 .action {
   display: inline-grid;
   place-items: center;
@@ -22,8 +24,64 @@ h1 { font-size: 40px; }
   background: #302016;
   color: #fff;
   font: inherit;
+  text-decoration: none;
 }
 .action:disabled {
   background: #ddd6ce;
   color: #423a33;
 }
+.action.on { outline: 6px solid #c8792a; }
+.small {
+  min-height: 64px;
+  min-width: 64px;
+  padding: 0 16px;
+  border: 2px solid #302016;
+  border-radius: 8px;
+  background: #fff;
+  color: #302016;
+  font: inherit;
+  text-decoration: none;
+  display: inline-grid;
+  place-items: center;
+}
+.top { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+.row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.menu-card {
+  min-height: 160px;
+  padding: 16px;
+  border: 2px solid #ddd6ce;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.menu-card:disabled { opacity: .5; }
+.cart-bar {
+  position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center;
+  gap: 16px; padding: 16px 0; background: #faf7f2; border-top: 2px solid #ddd6ce;
+}
+.lines { list-style: none; padding: 0; }
+.lines li { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid #ddd6ce; }
+.qty { display: inline-flex; gap: 12px; align-items: center; }
+.total { font-size: 1.15em; }
+.error { color: #a1260d; min-height: 1.5em; }
+.order-no { font-size: 4em; font-weight: 800; margin: 0; }
+dialog { width: min(48rem, 92vw); border: 0; border-radius: 16px; padding: 32px; font: inherit; }
+fieldset { border: 1px solid #ddd6ce; border-radius: 8px; margin: 0 0 16px; }
+.opt { display: inline-flex; gap: 8px; align-items: center; min-height: 64px; margin-right: 24px; }
+.opt input { width: 36px; height: 36px; }
+.opt.off { opacity: .5; }
+.ready { margin-top: 48px; }
+#ready-numbers { font-size: 2em; font-weight: 700; }
+#admin-corner { position: fixed; top: 0; right: 0; width: 150px; height: 150px; }
+input[type=text], input[type=password] { font: inherit; padding: 12px; width: 100%; box-sizing: border-box; }
+meter { width: 100%; height: 32px; }
+/* SCR-09 직원 화면(보조 모니터) */
+.staff { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; font-size: 22px; }
+.ticket { background: #fff; border: 3px solid #ddd6ce; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.ticket.new { border-color: #c8792a; animation: blink 1s 3; }
+@keyframes blink { 50% { background: #fbe3c8; } }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+td, th { border: 1px solid #ddd6ce; padding: 12px; text-align: left; }

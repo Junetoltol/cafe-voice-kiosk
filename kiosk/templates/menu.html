@@ -2,20 +2,94 @@
 {% block screen %}SCR-02{% endblock %}
 {% block title %}메뉴 목록{% endblock %}
 {% block content %}
-<a href="{{ url_for('order.home') }}">처음으로</a>
-<h1>메뉴 목록</h1>
-{% for category in categories %}
-  <section>
+<nav class="top">
+  <a class="small" href="{{ url_for('order.home') }}" data-confirm-home>처음으로</a>
+  <button class="small" id="btn-big" type="button">큰 글씨</button>
+</nav>
+
+<!-- SCR-02 메뉴 목록 -->
+<section id="scr-02">
+  <h1>메뉴 목록</h1>
+  {% for category in categories %}
+  <section class="category">
     <h2>{{ category.name }}</h2>
-    <ul>
+    <div class="grid">
     {% for item in category['items'] %}
-      <li>{{ item.name }} · {{ "{:,}".format(item.price) }}원{% if item.is_sold_out %} · 품절{% endif %}</li>
+      <button class="menu-card" type="button" data-id="{{ item.id }}" {% if item.is_sold_out %}disabled{% endif %}>
+        <span class="label">{{ item.name }} · {{ "{:,}".format(item.price) }}원{% if item.is_sold_out %} · 품절{% endif %}</span>
+      </button>
     {% else %}
-      <li>등록된 메뉴가 없습니다.</li>
+      <p>등록된 메뉴가 없습니다.</p>
     {% endfor %}
-    </ul>
+    </div>
   </section>
-{% else %}
+  {% else %}
   <p>등록된 메뉴가 없습니다.</p>
-{% endfor %}
+  {% endfor %}
+  <div class="cart-bar">
+    <span>장바구니 <b id="cart-count">0</b>개 · <b id="cart-total">0</b>원</span>
+    <button class="action" id="go-cart" type="button" disabled>장바구니 보기</button>
+  </div>
+</section>
+
+<!-- SCR-03 옵션 선택 -->
+<dialog id="scr-03" data-screen="SCR-03">
+  <h2 id="opt-name"></h2>
+  <div id="opt-groups"></div>
+  <div class="qty">
+    <button type="button" class="small" data-qty="-1" aria-label="수량 줄이기">−</button>
+    <b id="opt-qty">1</b>
+    <button type="button" class="small" data-qty="1" aria-label="수량 늘리기">+</button>
+  </div>
+  <p>금액 <b id="opt-price">0</b>원</p>
+  <p class="error" id="opt-error" role="alert"></p>
+  <div class="row"><button class="small" type="button" data-close>이전</button>
+    <button class="action" type="button" id="opt-add">담기</button></div>
+</dialog>
+
+<!-- SCR-04 장바구니 -->
+<section id="scr-04" data-screen="SCR-04" hidden>
+  <h1>장바구니</h1>
+  <ul id="cart-lines" class="lines"></ul>
+  <p class="total">총 금액 <b id="cart-sum">0</b>원</p>
+  <p class="error" id="cart-error" role="alert"></p>
+  <div class="row"><button class="small" type="button" data-show="scr-02">이전</button>
+    <button class="action" type="button" id="go-confirm">주문하기</button></div>
+</section>
+
+<!-- SCR-05 주문 확인·결제 -->
+<section id="scr-05" data-screen="SCR-05" hidden>
+  <h1>주문 확인</h1>
+  <ul id="confirm-lines" class="lines"></ul>
+  <p class="total">결제 금액 <b id="confirm-sum">0</b>원</p>
+  <h2>드시고 가세요?</h2>
+  <div class="row choice" data-group="order_type">
+    <button type="button" class="action" data-value="매장">매장</button>
+    <button type="button" class="action" data-value="포장">포장</button></div>
+  <h2>결제 방법</h2>
+  <div class="row choice" data-group="payment_method">
+    <button type="button" class="action" data-value="카드">카드</button>
+    <button type="button" class="action" data-value="간편결제">간편결제</button></div>
+  <p class="error" id="pay-error" role="alert"></p>
+  <div class="row"><button class="small" type="button" data-show="scr-04">이전</button>
+    <button class="action" type="button" id="pay">결제하기</button></div>
+</section>
+
+<!-- SCR-06 주문 완료 -->
+<section id="scr-06" data-screen="SCR-06" hidden>
+  <h1>주문이 완료되었습니다</h1>
+  <p>주문 번호</p>
+  <p class="order-no" id="order-no"></p>
+  <p>화면에 번호가 나오면 카운터에서 받아 주세요.</p>
+  <a class="action" href="{{ url_for('order.home') }}">처음으로</a>
+</section>
+
+<!-- FR-C12 무입력 확인 -->
+<dialog id="idle-dialog">
+  <h2>주문을 계속하시겠어요?</h2>
+  <p><b id="idle-sec">10</b>초 뒤 처음 화면으로 돌아갑니다.</p>
+  <button class="action" type="button" id="idle-continue">계속 주문하기</button>
+</dialog>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/customer.js') }}"></script>
 {% endblock %}
