@@ -70,7 +70,8 @@ function showResult(data) {
     const opts = m.option_groups.flatMap((g) => g.items).filter((o) => it.option_ids.includes(o.id));
     const price = (m.price + opts.reduce((s, o) => s + o.extra_price, 0)) * it.quantity;
     return `<li><label><input type="checkbox" data-i="${i}" checked> <b>${m.name}</b>
-      <small>${opts.map((o) => o.name).join(", ")}</small> ${it.quantity}개 · ${won(price)}원</label></li>`;
+      <small>${opts.map((o) => o.name).join(", ")}</small> ${it.quantity}개 · ${won(price)}원</label>
+      ${it.notes.length ? `<small class="note">말씀하지 않아 기본으로 골랐어요: ${it.notes.join(", ")}</small>` : ""}</li>`;  // BUG-002, FR-V07
   }).join("");
   const notes = [];
   if (data.excluded.length) notes.push(`${data.excluded.join(", ")}은(는) 품절이라 뺐어요.`);  // FR-V11
