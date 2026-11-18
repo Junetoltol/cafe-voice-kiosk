@@ -1,6 +1,7 @@
 -- 시연용 메뉴: 비틀쥬스 외대글로벌캠퍼스점 메뉴판(2026-11 촬영) 기준 40개(TBD-01, 명세서 메뉴 30~40개).
 -- 가격은 메뉴판 기준. 메뉴판에 없는 샌드위치는 매장 키오스크 화면 가격을 따랐다.
 -- 온도·크기는 별도 메뉴가 아니라 옵션(option_group)으로 둔다(설계서 6.5 비고).
+-- 메뉴 이름은 줄임말(딸바, 복자, 파레 등) 대신 풀어 쓰고, 줄임말은 음성 별칭으로 둔다(USA-06 쉬운 문구).
 -- 옵션 이름 HOT/ICE는 음성 매칭(services/voice_match.py OPTION_WORDS)과 맞춘 것이므로 바꾸지 않는다.
 -- photo_path: 직접 만든 일러스트(kiosk/static/img/menu/). 상표·로고·매장 사진은 쓰지 않는다(DC-07).
 -- 적용: python -m kiosk --seed-demo  (메뉴가 비어 있을 때만 들어간다)
@@ -14,23 +15,23 @@ INSERT INTO category (id, name, sort_order) VALUES
 
 INSERT INTO menu (id, category_id, name, description, photo_path, price, sort_order) VALUES
  (1, 1, '딸기', '딸기 생과일주스', '/static/img/menu/juice.svg', 3900, 1),
- (2, 1, '딸바', '딸기+바나나', '/static/img/menu/juice.svg', 3900, 2),
- (3, 1, '딸키', '딸기+키위', '/static/img/menu/juice.svg', 3900, 3),
+ (2, 1, '딸기바나나', '딸기와 바나나 생과일주스', '/static/img/menu/juice.svg', 3900, 2),
+ (3, 1, '딸기키위', '딸기와 키위 생과일주스', '/static/img/menu/juice.svg', 3900, 3),
  (4, 1, '키위', '키위 생과일주스', '/static/img/menu/juice.svg', 3900, 4),
  (5, 1, '토마토', '토마토 생과일주스', '/static/img/menu/juice.svg', 3900, 5),
  (6, 1, '파인애플', '파인애플 생과일주스', '/static/img/menu/juice.svg', 3900, 6),
- (7, 1, '복자', '복숭아+자두', '/static/img/menu/juice.svg', 3900, 7),
+ (7, 1, '복숭아자두', '복숭아와 자두 생과일주스', '/static/img/menu/juice.svg', 3900, 7),
  (8, 1, '사과', '사과 생과일주스', '/static/img/menu/juice.svg', 3900, 8),
  (9, 1, '오렌지', '오렌지 생과일주스', '/static/img/menu/juice.svg', 4600, 9),
  (10, 1, '망고', '망고 생과일주스', '/static/img/menu/juice.svg', 4600, 10),
- (11, 2, '바나나우유', '바나나+우유', '/static/img/menu/milk.svg', 3400, 1),
- (12, 2, '딸기우유', '딸기+우유', '/static/img/menu/milk.svg', 4500, 2),
- (13, 2, '딸바유', '딸기+바나나+우유', '/static/img/menu/milk.svg', 4500, 3),
- (14, 2, '복자유', '복숭아+자두+우유', '/static/img/menu/milk.svg', 4500, 4),
- (15, 2, '파바유', '파인애플+바나나+우유', '/static/img/menu/milk.svg', 4500, 5),
- (16, 2, '딸레', '딸기+레몬', '/static/img/menu/ade.svg', 4600, 6),
- (17, 2, '파레', '파인애플+레몬', '/static/img/menu/ade.svg', 4600, 7),
- (18, 2, '청레', '청포도+레몬', '/static/img/menu/ade.svg', 5100, 8),
+ (11, 2, '바나나우유', '바나나와 우유', '/static/img/menu/milk.svg', 3400, 1),
+ (12, 2, '딸기우유', '딸기와 우유', '/static/img/menu/milk.svg', 4500, 2),
+ (13, 2, '딸기바나나우유', '딸기, 바나나와 우유', '/static/img/menu/milk.svg', 4500, 3),
+ (14, 2, '복숭아자두우유', '복숭아, 자두와 우유', '/static/img/menu/milk.svg', 4500, 4),
+ (15, 2, '파인애플바나나우유', '파인애플, 바나나와 우유', '/static/img/menu/milk.svg', 4500, 5),
+ (16, 2, '딸기레몬', '딸기와 레몬', '/static/img/menu/ade.svg', 4600, 6),
+ (17, 2, '파인애플레몬', '파인애플과 레몬', '/static/img/menu/ade.svg', 4600, 7),
+ (18, 2, '청포도레몬', '청포도와 레몬', '/static/img/menu/ade.svg', 5100, 8),
  (19, 3, '아메리카노', '에스프레소에 물을 더한 커피', '/static/img/menu/coffee.svg', 2500, 1),
  (20, 3, '카페라떼', '에스프레소와 우유', '/static/img/menu/coffee.svg', 3700, 2),
  (21, 3, '바닐라라떼', '바닐라 시럽을 넣은 라떼', '/static/img/menu/coffee.svg', 3700, 3),
@@ -106,18 +107,18 @@ INSERT INTO option_item (option_group_id, name, extra_price, is_default) VALUES
 
 -- 음성 별칭(FR-V05): 손님이 줄여 부르거나 풀어 부르는 이름
 INSERT INTO menu_voice_alias (menu_id, alias) VALUES
- (2, '딸기바나나'),
- (3, '딸기키위'),
+ (2, '딸바'),
+ (3, '딸키'),
  (6, '파인'),
- (7, '복숭아자두'),
+ (7, '복자'),
  (11, '바나나유'),
  (12, '딸기유'),
- (13, '딸기바나나우유'),
- (14, '복숭아자두우유'),
- (15, '파인애플바나나우유'),
- (16, '딸기레몬'),
- (17, '파인애플레몬'),
- (18, '청포도레몬'),
+ (13, '딸바유'),
+ (14, '복자유'),
+ (15, '파바유'),
+ (16, '딸레'),
+ (17, '파레'),
+ (18, '청레'),
  (19, '아메'),
  (19, '아아'),
  (19, '따아'),
