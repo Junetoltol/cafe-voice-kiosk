@@ -112,7 +112,7 @@ PR #1·#2에서 핵심 흐름(터치 주문, 음성 매칭, 직원 화면, PIN·
 
 | 파트 | 담당 | 계획서 WBS 작업(M/M) | 주 화면 | 내 테스트 파일 |
 |---|---|---|---|---|
-| A. 백엔드 코어·통합 | 최은준 | M 데이터 관리(0.35), S 통합·테스트(0.10) | — (서버, DB, 운영) | `tests/test_order.py`, `tests/test_kiosk.py`, `tests/test_operations.py` |
+| A. 백엔드 코어·통합 | 최은준 | M 데이터 관리(0.35), S 통합·테스트(0.10) | — (서버, DB, 운영) | `tests/test_order.py`, `tests/test_kiosk.py`, `tests/test_operations.py`, `tests/fixtures/` |
 | B. 고객 화면 | 윤지호 | N 고객 주문 화면(0.40) | SCR-01~06 | `tests/test_customer.py` |
 | C. 직원·관리자 화면 | 변영빈 | O 주문 처리(0.20), U 발표(0.10) | SCR-09~14 | `tests/test_admin.py` |
 | D. 음성 주문·테스트 | 유승열 | P·Q·R 음성(0.55), T 테스트 보고(0.05) | SCR-07~08 | `tests/test_voice.py` |
@@ -129,7 +129,8 @@ PR #1·#2에서 핵심 흐름(터치 주문, 음성 매칭, 직원 화면, PIN·
 - [ ] 보고서 통합, 단위 테스트 결과표 정리, PDF 제출
 
 ### B. 고객 화면 (윤지호)
-- [ ] 실제 비틀쥬스 메뉴·가격으로 `demo_seed.sql` 교체(사진 경로 포함, 상표·로고는 쓰지 않음: DC-07)
+- [ ] 실제 비틀쥬스 메뉴·가격으로 `demo_seed.sql` 교체. **테스트는 `tests/fixtures/test_seed.sql`을 쓰므로 seed만 바꾸면 됩니다**
+- [ ] 메뉴 사진은 넣지 않고 `photo_path`는 비워 둡니다. 사진 자리에는 **기본 이미지 1장** + 메뉴명·가격을 크게(DC-07, 설계서 5.4 SCR-02). 기본 이미지는 직접 만든 단색·글자 이미지처럼 저작권 걱정 없는 것으로
 - [ ] 1080×1920 세로 기준으로 레이아웃 점검(터치 크기, 글자, 대비: USA-03~05)
 - [ ] 터치 화면용 CSS: 길게 누르기 메뉴·글자 선택·두 번 탭 확대 막기(`user-select: none`, `touch-action: manipulation`)
 - [ ] 카테고리 탭 또는 바로가기(메뉴가 많아질 경우)
@@ -153,7 +154,7 @@ PR #1·#2에서 핵심 흐름(터치 주문, 음성 매칭, 직원 화면, PIN·
 
 | 담당 | 파일 |
 |---|---|
-| A 최은준 | `kiosk/__init__.py`, `kiosk/__main__.py`, `kiosk/repository/kiosk.py`, `kiosk/repository/schema.sql`, `kiosk/services/order.py`, `payment.py`, `notification.py`, `operations.py`, `kiosk/domain/order.py`, `kiosk/domain/settings.py`, `kiosk/controllers/order.py`, `kiosk/launcher.py`, `scripts/windows/`, `requirements*.txt`, `.github/`, `.gitattributes`, `tests/test_order.py`, `tests/test_kiosk.py`, `tests/test_operations.py` |
+| A 최은준 | `kiosk/__init__.py`, `kiosk/__main__.py`, `kiosk/repository/kiosk.py`, `kiosk/repository/schema.sql`, `kiosk/services/order.py`, `payment.py`, `notification.py`, `operations.py`, `kiosk/domain/order.py`, `kiosk/domain/settings.py`, `kiosk/controllers/order.py`, `kiosk/launcher.py`, `scripts/windows/`, `requirements*.txt`, `.github/`, `.gitattributes`, `tests/test_order.py`, `tests/test_kiosk.py`, `tests/test_operations.py`, `tests/fixtures/` |
 | B 윤지호 | `kiosk/templates/base.html`, `screen.html`, `home.html`, `menu.html`, `kiosk/static/js/customer.js`, `common.js`, `kiosk/static/css/kiosk.css`, `kiosk/repository/demo_seed.sql`(메뉴 데이터만) |
 | C 변영빈 | `kiosk/templates/staff.html`, `admin_*.html`, `kiosk/static/js/staff.js`, `kiosk/controllers/admin.py`, `kiosk/services/auth.py`, `kiosk/services/menu.py`, `kiosk/domain/menu.py` |
 | D 유승열 | `kiosk/templates/voice.html`, `kiosk/static/js/voice.js`, `kiosk/controllers/voice.py`, `kiosk/services/voice_match.py`, `kiosk/workers/voice.py` |
@@ -252,7 +253,7 @@ git merge main          # 충돌이 나면 파일을 고친 뒤 git add, git com
 ### 단위 테스트 (자동)
 - 위치: `tests/`, 프레임워크: `unittest`. **자기 파트 파일에만 추가**합니다([4장 표](#4-파트별-담당과-남은-작업))
 - 이름: `test_TC_<요구사항ID>_<설명>` (예: `test_TC_FR_C05_quantity_1_to_9`). 이 ID가 보고서 5.1의 TC ID입니다.
-- 임시 DB를 씁니다. `tests/test_order.py`의 `Base.make()`를 쓰면 예시 메뉴가 들어간 앱이 만들어집니다.
+- 임시 DB를 씁니다. `tests/test_order.py`의 `Base.make()`를 쓰면 **테스트 고정 메뉴(`tests/fixtures/test_seed.sql`)**가 들어간 앱이 만들어집니다. 시연용 `demo_seed.sql`을 바꿔도 테스트는 깨지지 않습니다.
 - 결제 실패는 `MockPayment(decline=True)`, 음성 인식은 `FakeVoice("크로플 두 개")`로 흉내 냅니다.
 - PR 전에 **전부 통과**해야 합니다. 결과는 보고서 6.1에 차수·날짜와 함께 적습니다.
 

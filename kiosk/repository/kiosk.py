@@ -32,10 +32,11 @@ class KioskRepository:
                 connection.executemany(
                     "INSERT OR IGNORE INTO setting (key, value) VALUES (?, ?)", DEFAULTS.items())
 
-    def load_demo_seed(self):
+    def load_demo_seed(self, seed_file=None):
+        """메뉴가 비어 있을 때만 seed 파일을 넣는다. 기본은 시연용 demo_seed.sql, 테스트는 tests/fixtures/test_seed.sql."""
         with closing(self.connect()) as connection:
             if connection.execute("SELECT COUNT(*) FROM menu").fetchone()[0] == 0:
-                connection.executescript(DEMO_SEED.read_text(encoding="utf-8"))
+                connection.executescript(Path(seed_file or DEMO_SEED).read_text(encoding="utf-8"))
 
     def _all(self, sql, params=()):
         with closing(self.connect()) as connection:

@@ -1,6 +1,7 @@
 """SS-6 운영 지원: 영업 종료 백업(DB-07), 오류 로그 30일 보관(MNT-02), 고객용 오류 안내(REL-03),
 서버 내부 스케줄러(D-08)."""
 import logging
+import shutil
 import threading
 from datetime import datetime, time, timedelta
 from logging.handlers import TimedRotatingFileHandler
@@ -56,11 +57,14 @@ class ErrorLog:
 
 
 class BackupService:
-    """DB-07: 매일 영업 종료 시각에 1회 백업. 그 시각에 PC가 꺼져 있었으면 다음 실행 직후 백업."""
+    """DB-07: 매일 영업 종료 시각에 1회 백업. 그 시각에 PC가 꺼져 있었으면 다음 실행 직후 백업.
+    설계서 6.3·6.5: kiosk.db와 메뉴 사진 폴더를 함께 백업한다."""
 
-    def __init__(self, repository, backup_dir, clock=datetime.now, retention_days=BACKUP_RETENTION_DAYS):
+    def __init__(self, repository, backup_dir, clock=datetime.now, retention_days=BACKUP_RETENTION_DAYS,
+                 photo_dir=None):
         self.repository = repository
         self.backup_dir = Path(backup_dir)
+        self.photo_dir = Path(photo_dir) if photo_dir else None
         self.clock = clock
         self.retention_days = retention_days
 
@@ -92,6 +96,11 @@ class BackupService:
         partial = destination.with_suffix(".partial")
         self.repository.backup_to(partial)
         partial.replace(destination)  # 백업 도중 꺼져도 반쪽 파일이 정식 백업으로 남지 않게
+        if self.photo_dir and self.photo_dir.is_dir():
+            photos = self.backup_dir / f"kiosk-{day:%Y%m%d}-photos"
+            if photos.exists():
+                shutil.rmtree(photos)
+            shutil.copytree(self.photo_dir, photos)
         self.repository.set_setting("last_backup_date", day.isoformat())
         log.info("운영 | 백업 완료 %s", destination.name)
         self.prune()
@@ -99,13 +108,13 @@ class BackupService:
 
     def prune(self):
         cutoff = (self.clock() - timedelta(days=self.retention_days)).date()
-        for path in self.backup_dir.glob("kiosk-*.db"):
+        for path in self.backup_dir.glob("kiosk-*"):
             try:
-                day = datetime.strptime(path.stem.split("-", 1)[1], "%Y%m%d").date()
-            except ValueError:
+                day = datetime.strptime(path.name.split("-")[1].split(".")[0], "%Y%m%d").date()
+            except (ValueError, IndexError):
                 continue
             if day < cutoff:
-                path.unlink()
+                shutil.rmtree(path) if path.is_dir() else path.unlink()
 
 
 class OperationsScheduler:
