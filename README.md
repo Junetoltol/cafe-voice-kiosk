@@ -112,7 +112,7 @@ PR #1·#2에서 핵심 흐름(터치 주문, 음성 매칭, 직원 화면, PIN·
 
 | 파트 | 담당 | 계획서 WBS 작업(M/M) | 주 화면 | 내 테스트 파일 |
 |---|---|---|---|---|
-| A. 백엔드 코어·통합 | 최은준 | M 데이터 관리(0.35), S 통합·테스트(0.10) | — (서버, DB) | `tests/test_order.py`, `tests/test_kiosk.py` |
+| A. 백엔드 코어·통합 | 최은준 | M 데이터 관리(0.35), S 통합·테스트(0.10) | — (서버, DB, 운영) | `tests/test_order.py`, `tests/test_kiosk.py`, `tests/test_operations.py` |
 | B. 고객 화면 | 윤지호 | N 고객 주문 화면(0.40) | SCR-01~06 | `tests/test_customer.py` |
 | C. 직원·관리자 화면 | 변영빈 | O 주문 처리(0.20), U 발표(0.10) | SCR-09~14 | `tests/test_admin.py` |
 | D. 음성 주문·테스트 | 유승열 | P·Q·R 음성(0.55), T 테스트 보고(0.05) | SCR-07~08 | `tests/test_voice.py` |
@@ -122,8 +122,9 @@ PR #1·#2에서 핵심 흐름(터치 주문, 음성 매칭, 직원 화면, PIN·
 
 ### A. 백엔드 코어·통합 (최은준)
 - [ ] PR 리뷰·병합 관리, 11/24 대상 PC 통합
-- [ ] SS-6: 영업 종료 백업(DB-07), 오류 로그 30일 보관(MNT-02) → `services/operations.py`
-- [ ] Windows 부팅 시 자동 실행·장애 시 재시작 스크립트(AVL-01~02)
+- [x] SS-6: 영업 종료 백업(DB-07), 오류 로그 30일 보관(MNT-02), 고객 오류 안내(REL-03) → `services/operations.py`
+- [x] 실행기·자동 재시작(AVL-01~02) → `kiosk/launcher.py`, Windows 시작 프로그램 등록 → `scripts/windows/`
+- [ ] 대상 PC(Windows)에서 자동 실행·재시작 실제 확인(11/24 통합 때)
 - [ ] B·C·D가 요청한 repository 메서드 추가(요청은 이슈나 단톡방으로)
 - [ ] 보고서 통합, 단위 테스트 결과표 정리, PDF 제출
 
@@ -152,7 +153,7 @@ PR #1·#2에서 핵심 흐름(터치 주문, 음성 매칭, 직원 화면, PIN·
 
 | 담당 | 파일 |
 |---|---|
-| A 최은준 | `kiosk/__init__.py`, `kiosk/__main__.py`, `kiosk/repository/kiosk.py`, `kiosk/repository/schema.sql`, `kiosk/services/order.py`, `payment.py`, `notification.py`, `operations.py`, `kiosk/domain/order.py`, `kiosk/domain/settings.py`, `kiosk/controllers/order.py`, `requirements*.txt`, `.github/`, `tests/test_order.py`, `tests/test_kiosk.py` |
+| A 최은준 | `kiosk/__init__.py`, `kiosk/__main__.py`, `kiosk/repository/kiosk.py`, `kiosk/repository/schema.sql`, `kiosk/services/order.py`, `payment.py`, `notification.py`, `operations.py`, `kiosk/domain/order.py`, `kiosk/domain/settings.py`, `kiosk/controllers/order.py`, `kiosk/launcher.py`, `scripts/windows/`, `requirements*.txt`, `.github/`, `.gitattributes`, `tests/test_order.py`, `tests/test_kiosk.py`, `tests/test_operations.py` |
 | B 윤지호 | `kiosk/templates/base.html`, `screen.html`, `home.html`, `menu.html`, `kiosk/static/js/customer.js`, `common.js`, `kiosk/static/css/kiosk.css`, `kiosk/repository/demo_seed.sql`(메뉴 데이터만) |
 | C 변영빈 | `kiosk/templates/staff.html`, `admin_*.html`, `kiosk/static/js/staff.js`, `kiosk/controllers/admin.py`, `kiosk/services/auth.py`, `kiosk/services/menu.py`, `kiosk/domain/menu.py` |
 | D 유승열 | `kiosk/templates/voice.html`, `kiosk/static/js/voice.js`, `kiosk/controllers/voice.py`, `kiosk/services/voice_match.py`, `kiosk/workers/voice.py` |
@@ -301,12 +302,23 @@ git merge main          # 충돌이 나면 파일을 고친 뒤 git add, git com
 | **① 노트북 터치스크린 (1순위)** | 노트북 화면. 2-in-1이면 세로로 돌려서 씀 | 외부 모니터, 없으면 같은 화면 옆 창 | 노트북 마이크 |
 | **② 태블릿 = 노트북의 확장 터치 화면** | 태블릿(spacedesk로 확장 디스플레이 연결) | 노트북 본체 화면 | 노트북 마이크 |
 
+### 실행기로 한 번에 띄우기 (A 파트, AVL-01~02)
+
+```sh
+python -m kiosk.launcher --windowed --seed-demo                          # 개발 PC: 일반 창 2개
+python -m kiosk.launcher --customer-position 1920,0 --staff-position 0,0 # 시연: 오른쪽 확장 화면(태블릿)이 고객 화면
+```
+
+- 서버 → 고객 화면 → 직원 화면 순서로 띄우고, 서버가 죽으면 2초 안에 알아채서 다시 실행한 뒤 두 창을 처음 화면으로 새로 엽니다.
+- 창 위치는 Windows 디스플레이 설정의 모니터 배치(왼쪽 위 기준 x,y)에 맞춰 줍니다. 모니터가 1대면 `--no-staff`.
+- 매장·시연 PC 자동 실행: `scripts\windows\kiosk.env.example.bat`을 `kiosk.env.bat`으로 복사해 창 위치·모델 경로를 고치고, `powershell -ExecutionPolicy Bypass -File scripts\windows\install_autostart.ps1`을 한 번 실행합니다. Windows 자동 로그인도 켜야 부팅만으로 화면이 뜹니다.
+- 기록: `instance/logs/launcher.log`(재시작), `server.log`(서버 출력), `error.log`(오류, 30일 보관), 백업은 `instance/backup/kiosk-YYYYMMDD.db`(영업 종료 시각, 기본 21:00).
+
 ### ② 태블릿 연결 순서 (spacedesk)
 1. 노트북(Windows)에 spacedesk 드라이버, 태블릿에 spacedesk 뷰어 앱을 설치합니다. 둘 다 비상업용 무료입니다.
 2. **USB 케이블로 연결**합니다(무선은 지연·끊김이 생길 수 있음). 태블릿 화면이 노트북의 두 번째 모니터가 됩니다.
 3. 뷰어 설정에서 터치를 **Touchscreen(절대 좌표)** 으로 둡니다. 누르기는 되지만 두 손가락 스크롤·확대는 안 됩니다. 우리 화면은 누르기만 쓰므로 괜찮습니다.
-4. 노트북에서 `python -m kiosk`를 실행하고, 브라우저 창 1(`http://127.0.0.1:5000/`)을 태블릿 화면으로 끌어 옮긴 뒤 F11(전체화면)을 누릅니다.
-5. 창 2(`http://127.0.0.1:5000/staff`)는 노트북 화면에 둡니다.
+4. 노트북에서 실행기를 `--customer-position <태블릿 화면 x>,0 --staff-position 0,0`으로 실행합니다. 수동으로 하려면 `python -m kiosk` 후 창 1(`/`)을 태블릿으로 끌어 옮겨 F11, 창 2(`/staff`)는 노트북 화면에 둡니다.
 
 ### 하지 말 것
 - **태블릿 브라우저로 노트북 IP에 직접 접속하지 않습니다.** 서버가 403으로 막고(SEC-02), HTTP라서 마이크도 막힙니다. 이걸 풀려고 서버 접속 범위를 넓히는 코드를 넣지 않습니다.

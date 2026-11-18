@@ -84,6 +84,12 @@ class KioskRepository:
                 "INSERT INTO admin_log (created_at, action, target_id, before_value, after_value) "
                 "VALUES (?, ?, ?, ?, ?)", (created_at, action, target_id, before, after))
 
+    # ---------- 운영 (DB-07) ----------
+    def backup_to(self, destination):
+        """SQLite 온라인 백업. 서버가 실행 중이어도 일관된 사본을 만든다."""
+        with closing(self.connect()) as source, closing(sqlite3.connect(destination)) as target:
+            source.backup(target)
+
     # ---------- 주문 ----------
     def find_order_id_by_request(self, request_id):
         row = self._all("SELECT id FROM orders WHERE request_id = ?", (request_id,))
