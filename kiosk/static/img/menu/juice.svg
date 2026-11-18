@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="생과일주스"><title>생과일주스</title><rect width="400" height="300" fill="#F4F4F4"/><circle cx="200" cy="160" r="118" fill="#FFFFFF"/>
+<path d="M140 88 L260 88 L246 262 Q244 274 232 274 L168 274 Q156 274 154 262 Z" fill="#E8EEF2"/>
+<path d="M147 112 L253 112 L244 258 Q243 266 234 266 L166 266 Q157 266 156 258 Z" fill="#E2504C"/>
+<path d="M147 112 L253 112 L251 134 L149 134 Z" fill="#F28C7E" opacity=".55"/>
+<rect x="130" y="80" width="140" height="14" rx="7" fill="#C9D3DA"/>
+<rect x="214" y="30" width="10" height="70" rx="5" fill="#5B6B78" transform="rotate(14 219 65)"/>
+<circle cx="284" cy="226" r="34" fill="#E2504C"/><path d="M270 196 q14 -16 30 -4 q-12 6 -14 14z" fill="#4C9A52"/>
+<g fill="#FFE3A3"><circle cx="276" cy="222" r="2.5"/><circle cx="292" cy="232" r="2.5"/><circle cx="282" cy="242" r="2.5"/><circle cx="296" cy="214" r="2.5"/></g>
+<circle cx="112" cy="232" r="30" fill="#7CB342"/><circle cx="112" cy="232" r="22" fill="#AED581"/><circle cx="112" cy="232" r="6" fill="#F1F8E9"/>
+</svg>

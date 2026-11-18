@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="차"><title>차</title>
+<rect width="400" height="300" fill="#F4F4F4"/><circle cx="200" cy="160" r="118" fill="#FFFFFF"/>
+<path d="M120 140 h150 v64 q0 52 -52 52 h-46 q-52 0 -52 -52 z" fill="#F2E3C6" stroke="#C9D3DA" stroke-width="5"/>
+<path d="M270 156 q40 0 40 30 q0 30 -40 30" fill="none" stroke="#C9D3DA" stroke-width="10"/>
+<ellipse cx="195" cy="144" rx="70" ry="9" fill="#C98B3E"/>
+<path d="M210 140 L238 92" stroke="#8D6E63" stroke-width="3"/><rect x="230" y="70" width="24" height="26" rx="3" fill="#7CB342"/>
+<path d="M170 122 q-10 -14 0 -28 M196 122 q-10 -14 0 -28 M222 122 q-10 -14 0 -28" fill="none" stroke="#B0BEC5" stroke-width="5" stroke-linecap="round"/>
+<ellipse cx="196" cy="270" rx="110" ry="10" fill="#E0E0E0"/>
+</svg>

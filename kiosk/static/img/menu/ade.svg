@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="에이드와 아이스티"><title>에이드와 아이스티</title><rect width="400" height="300" fill="#F4F4F4"/><circle cx="200" cy="160" r="118" fill="#FFFFFF"/>
+<path d="M140 88 L260 88 L246 262 Q244 274 232 274 L168 274 Q156 274 154 262 Z" fill="#E8EEF2"/>
+<path d="M147 112 L253 112 L244 258 Q243 266 234 266 L166 266 Q157 266 156 258 Z" fill="#F7D046"/>
+<path d="M147 112 L253 112 L251 134 L149 134 Z" fill="#FFF3B0" opacity=".55"/>
+<rect x="130" y="80" width="140" height="14" rx="7" fill="#C9D3DA"/>
+<rect x="214" y="30" width="10" height="70" rx="5" fill="#5B6B78" transform="rotate(14 219 65)"/>
+<g fill="#FFFFFF" opacity=".8"><rect x="172" y="150" width="26" height="26" rx="5"/><rect x="206" y="176" width="24" height="24" rx="5"/><rect x="180" y="206" width="22" height="22" rx="5"/></g>
+<g fill="#FFFFFF" opacity=".7"><circle cx="220" cy="148" r="4"/><circle cx="226" cy="230" r="3"/><circle cx="170" cy="240" r="3"/></g>
+<circle cx="288" cy="228" r="32" fill="#F5C518"/><circle cx="288" cy="228" r="25" fill="#FFF3A6"/><g stroke="#F5C518" stroke-width="3"><path d="M288 203 v50 M263 228 h50 M270 210 l36 36 M306 210 l-36 36"/></g>
+</svg>

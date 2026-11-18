@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="브런치와 샌드위치"><title>브런치와 샌드위치</title><rect width="400" height="300" fill="#F4F4F4"/><circle cx="200" cy="160" r="118" fill="#FFFFFF"/>
+<ellipse cx="200" cy="248" rx="150" ry="22" fill="#E0E0E0"/>
+<path d="M76 236 L180 236 L128 150 Z" fill="#E9C27D"/><path d="M84 230 L172 230 L128 160 Z" fill="#7CB342"/><path d="M92 226 L164 226 L128 170 Z" fill="#F5DE9C"/><path d="M100 222 L156 222 L128 180 Z" fill="#E57373"/><path d="M106 220 L150 220 L128 188 Z" fill="#FFF8E1"/>
+<path d="M206 230 q-6 -60 64 -70 q70 10 64 70 z" fill="#D9984A"/><path d="M226 200 q44 -20 88 0" fill="none" stroke="#B87333" stroke-width="5"/><path d="M220 218 q50 -14 100 0" fill="none" stroke="#B87333" stroke-width="5"/>
+</svg>
