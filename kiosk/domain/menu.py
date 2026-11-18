@@ -58,14 +58,35 @@ class OptionGroup(MenuNode):
                 "items": [item.to_dict() for item in self.children]}
 
 
+DEFAULT_PHOTO_URL = "/static/img/menu/default.svg"  # DC-07: 사진이 없는 메뉴의 기본 이미지
+UPLOADED_PHOTO_URL = "/menu-photos/"  # FR-A05: 관리자가 올린 사진(instance/menu_photos)
+
+
+def photo_url(photo_path):
+    """photo_path → 화면에서 쓸 주소.
+    - 비어 있음: 기본 이미지
+    - /static/으로 시작: 저장소에 들어 있는 시연용 그림(demo_seed.sql) 그대로
+    - 그 밖: 관리자가 올린 사진 파일 이름(menu_photos 폴더 기준)"""
+    if not photo_path:
+        return DEFAULT_PHOTO_URL
+    if photo_path.startswith("/static/"):
+        return photo_path
+    return UPLOADED_PHOTO_URL + photo_path.lstrip("/")
+
+
 class MenuItem(MenuNode):
     def __init__(self, row, aliases=()):
         super().__init__(row["id"], row["name"])
         self.category_id = row["category_id"]
         self.price = row["price"]
         self.description = row["description"]
+        self.photo_path = row["photo_path"] if "photo_path" in row.keys() else None
         self.sold_out = bool(row["is_sold_out"])
         self.aliases = list(aliases)
+
+    @property
+    def photo_url(self):
+        return photo_url(self.photo_path)
 
     def is_available(self):
         return not self.sold_out and all(group.is_available() for group in self.children)
@@ -75,7 +96,7 @@ class MenuItem(MenuNode):
 
     def to_dict(self):
         return {**super().to_dict(), "category_id": self.category_id, "price": self.price,
-                "description": self.description, "sold_out": not self.is_available(),
+                "description": self.description, "photo_url": self.photo_url, "sold_out": not self.is_available(),
                 "option_groups": [group.to_dict() for group in self.children]}
 
 

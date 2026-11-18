@@ -48,7 +48,7 @@ class KioskRepository:
 
     def list_active_menu(self):
         return self._all(
-            """SELECT id, category_id, name, description, price, is_sold_out
+            """SELECT id, category_id, name, description, photo_path, price, is_sold_out
                FROM menu WHERE is_active = 1 ORDER BY sort_order, id""")
 
     def list_option_groups(self):
