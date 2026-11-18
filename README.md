@@ -148,6 +148,19 @@ PR #1·#2에서 핵심 흐름(터치 주문, 음성 매칭, 직원 화면, PIN·
 - [ ] 로컬 TTS 동작 확인(TBD-06)
 - [ ] 시스템 테스트 주관(11/24, 11/27), 결과표·버그리스트 관리. 실행은 전원이 나눠 맡고 D가 취합
 
+### 메뉴 그림 규칙 (FR-A05, DC-07)
+
+`menu.photo_path` 값 하나로 정하고, 화면은 서버가 계산한 `photo_url`만 씁니다(`kiosk/domain/menu.py`의 `photo_url()`).
+
+| `photo_path` | `photo_url` | 쓰는 곳 |
+|---|---|---|
+| 비어 있음 | `/static/img/menu/default.svg` | 그림이 없는 메뉴(기본 이미지) |
+| `/static/img/menu/coffee.svg`처럼 `/static/`으로 시작 | 그대로 | 시연용 일러스트(`demo_seed.sql`, B) |
+| `6.png`처럼 파일 이름만 | `/menu-photos/6.png` | 관리자가 올린 사진. `instance/menu_photos/`에 저장(SCR-11, C) |
+
+- B: SCR-02 카드의 `<img>`는 `item.photo_url`(서버 렌더링) 또는 `/api/menu`의 `photo_url`을 씁니다.
+- C: 사진을 올리면 파일을 `current_app.extensions["menu_photo_dir"]`에 저장하고 `photo_path`에는 **파일 이름만** 넣습니다.
+
 ### 파일 담당표
 
 모든 파일에 담당자가 한 명씩 있습니다. **담당이 아닌 파일을 고치는 PR은 그 파일 담당자가 리뷰어**입니다.
