@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="메뉴 기본 이미지"><title>메뉴 기본 이미지</title>
+<rect width="400" height="300" fill="#F4F4F4"/>
+<path d="M168 104 L232 104 L224 204 Q223 212 215 212 L185 212 Q177 212 176 204 Z" fill="none" stroke="#A8A8A8" stroke-width="8" stroke-linejoin="round"/>
+<rect x="158" y="96" width="84" height="12" rx="6" fill="#A8A8A8"/>
+<path d="M120 228 h160" stroke="#C6C6C6" stroke-width="8" stroke-linecap="round"/>
+</svg>
