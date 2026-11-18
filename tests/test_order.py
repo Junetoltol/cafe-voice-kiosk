@@ -11,7 +11,9 @@ from kiosk.domain import order as domain
 from kiosk.services import voice_match
 from kiosk.services.payment import MockPayment
 
-HOT, ICE, REG, LARGE, SHOT, SYRUP = 1, 2, 3, 4, 5, 6  # demo_seed.sql의 아메리카노 옵션 id
+TEST_SEED = Path(__file__).with_name("fixtures") / "test_seed.sql"  # 시연 메뉴(demo_seed.sql)와 분리한 고정 데이터
+
+HOT, ICE, REG, LARGE, SHOT, SYRUP = 1, 2, 3, 4, 5, 6  # tests/fixtures/test_seed.sql의 아메리카노 옵션 id
 
 
 class FakeVoice:
@@ -30,7 +32,7 @@ class Base(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.database = Path(folder.name) / "kiosk.db"
-        self.app = create_app(self.database, seed_demo=True, **kw)
+        self.app = create_app(self.database, seed_demo=True, seed_file=TEST_SEED, **kw)
         self.client = self.app.test_client()
         return self.client
 

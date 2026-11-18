@@ -11,6 +11,8 @@ from kiosk import create_app, launcher
 from kiosk.services import operations
 from kiosk.services.operations import CUSTOMER_ERROR_MESSAGE, BackupService, ErrorLog
 
+TEST_SEED = Path(__file__).with_name("fixtures") / "test_seed.sql"  # 시연 메뉴(demo_seed.sql)와 분리한 고정 데이터
+
 
 class Clock:
     def __init__(self, now):
@@ -26,7 +28,7 @@ class OperationsBase(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.database = self.folder / "kiosk.db"
-        self.app = create_app(self.database, seed_demo=True)
+        self.app = create_app(self.database, seed_demo=True, seed_file=TEST_SEED)
         self.client = self.app.test_client()
         self.repository = self.app.extensions["repository"]
         self.addCleanup(self._close_log_handlers)
@@ -58,6 +60,16 @@ class BackupTests(OperationsBase):
         self.assertIsNone(service.run_if_due())  # 같은 날 두 번 하지 않음
         self.assertEqual(self.repository.get_setting("last_backup_date"), "2026-11-24")
 
+    def test_TC_DB_07_menu_photos_backed_up_together(self):
+        photos = self.folder / "menu_photos"
+        photos.mkdir()
+        (photos / "1.png").write_bytes(b"png")
+        self.repository.set_setting("business_close_time", "21:00")
+        service = BackupService(self.repository, self.folder / "backup",
+                                clock=Clock(datetime(2026, 11, 24, 21, 0)), photo_dir=photos)
+        service.run_if_due()
+        self.assertEqual((self.folder / "backup" / "kiosk-20261124-photos" / "1.png").read_bytes(), b"png")
+
     def test_TC_DB_07_not_before_close_time(self):
         self.repository.set_setting("last_backup_date", "2026-11-23")
         self.assertIsNone(self.backups(datetime(2026, 11, 24, 20, 59)).run_if_due())
@@ -72,6 +84,7 @@ class BackupTests(OperationsBase):
         backup_dir = self.folder / "backup"
         backup_dir.mkdir()
         (backup_dir / "kiosk-20251101.db").write_bytes(b"")
+        (backup_dir / "kiosk-20251101-photos").mkdir()
         (backup_dir / "kiosk-20251201.db").write_bytes(b"")
         self.backups(datetime(2026, 11, 24, 21, 0)).run_if_due()
         names = sorted(p.name for p in backup_dir.iterdir())
