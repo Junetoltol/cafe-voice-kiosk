@@ -19,6 +19,9 @@ async function loadMenu() {  // IF-07: 3초 폴링으로 품절 반영
       if (!m) { b.disabled = true; return; }
       b.disabled = m.sold_out;
       b.querySelector(".label").textContent = `${m.name} · ${won(m.price)}원${m.sold_out ? " · 품절" : ""}`;
+      const img = b.querySelector("img");  // 관리자가 사진을 바꾸면 3초 안에 반영(FR-A05)
+      if (img && m.photo_url && img.getAttribute("src") !== m.photo_url) { img.onerror = null; img.src = m.photo_url;
+        img.onerror = () => { img.onerror = null; img.src = "/static/img/menu/default.svg"; }; }
     });
   } catch (e) {}
 }

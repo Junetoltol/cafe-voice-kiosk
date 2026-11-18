@@ -77,6 +77,20 @@ class MenuScreen(Base):
         self.assertIn("품절", card)
 
 
+    def test_TC_DC_07_menu_card_shows_photo_url_with_default_fallback(self):
+        with closing(sqlite3.connect(self.database)) as c:
+            c.execute("UPDATE menu SET photo_path = '/static/img/menu/coffee.svg' WHERE id = 1")
+            c.execute("UPDATE menu SET photo_path = '6.png' WHERE id = 2")
+            c.commit()
+        html = self.page("/menu")
+        def img(menu_id):
+            card = re.search(rf'<button class="menu-card"[^>]*data-id="{menu_id}"[^>]*>.*?</button>', html, re.S).group(0)
+            return re.search(r'<img src="([^"]+)"[^>]*onerror="[^"]*default\.svg', card, re.S).group(1)
+        self.assertEqual(img(1), "/static/img/menu/coffee.svg")
+        self.assertEqual(img(2), "/menu-photos/6.png")
+        self.assertEqual(img(3), "/static/img/menu/default.svg")
+
+
 class TouchScreen(Base):
     def css(self):
         return (ROOT / "static" / "css" / "kiosk.css").read_text(encoding="utf-8")
