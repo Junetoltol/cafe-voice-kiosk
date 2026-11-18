@@ -11,13 +11,27 @@ KOREAN_NUM = {"한": 1, "하나": 1, "두": 2, "둘": 2, "세": 3, "셋": 3, "�
 QTY_RE = re.compile(r"^(\d+|" + "|".join(sorted(KOREAN_NUM, key=len, reverse=True))
                     + r")(?:잔|개|조각|컵|병)?")
 # 옵션 이름 → 손님이 말할 법한 표현
+LARGE_WORDS = ("큰", "라지", "큰거", "엘")
 OPTION_WORDS = {"ICE": ("아이스", "차가운", "시원한", "아이스로"), "HOT": ("따뜻한", "뜨거운", "핫"),
-                "라지": ("큰", "라지", "큰거"), "샷 추가": ("샷추가", "진하게"), "시럽 추가": ("시럽",)}
-IMPLIED = {"아아": "ICE"}
+                "L": LARGE_WORDS, "라지": LARGE_WORDS, "샷 추가": ("샷추가", "진하게"), "시럽 추가": ("시럽",)}
+IMPLIED = {"아아": "ICE", "핫초코": "HOT"}
+ORDER_JOIN = re.compile(r"이랑|랑|하고|그리고|[,，]")
 
 
 def _compact(text):
     return re.sub(r"\s+", "", text)
+
+
+def _mentions(option, text):
+    if option.name in {"S", "L"}:
+        # 영문 단어 일부인 L은 크기 지정으로 해석하지 않는다.
+        if re.search(rf"(?<![a-z0-9]){option.name}(?![a-z0-9])", text, re.IGNORECASE | re.ASCII):
+            return True
+    compact = _compact(text)
+    words = OPTION_WORDS.get(option.name, ())
+    if option.name not in {"S", "L"}:
+        words = (option.name, *words)
+    return any(_compact(word) in compact for word in words)
 
 
 def _fuzzy_alias(text, aliases, cutoff):
@@ -53,15 +67,33 @@ def match(text, menu_items, cutoff=0.8):
             hits.append((idx if idx >= 0 else len(compact), _compact(alias)))
     hits.sort()
 
-    items, excluded, prev_end = [], [], 0
-    for idx, alias in hits:
+    # 옵션 구간은 원문에서 잘라 L과 ICE 사이의 공백을 보존한다.
+    positions = [pos for pos, char in enumerate(text) if not char.isspace()] + [len(text)]
+    items, excluded = [], []
+    prefix = text[:positions[hits[0][0]]] if hits else ""
+    for index, (idx, alias) in enumerate(hits):
         menu = aliases[alias]
-        after = compact[idx + len(alias):] if idx < len(compact) else ""
+        end = min(idx + len(alias), len(compact))
+        next_hit = hits[index + 1] if index + 1 < len(hits) else None
+        next_start = next_hit[0] if next_hit else len(compact)
+        after = compact[end:next_start]
         q = QTY_RE.match(after)
         quantity = (int(q.group(1)) if q.group(1).isdigit() else KOREAN_NUM[q.group(1)]) if q else 1
-        # 옵션 표현은 앞 메뉴가 끝난 뒤부터 이 메뉴 앞까지에서만 찾는다(BUG-001).
-        window = compact[prev_end:idx]
-        prev_end = idx + len(alias) + (q.end() if q else 0)
+        option_start = end + (q.end() if q else 0)
+        gap = text[positions[option_start - 1] + 1:positions[next_start]]
+        suffix, next_prefix = gap, ""
+        shared_gap = False
+        if next_hit:
+            join = ORDER_JOIN.search(gap)
+            if join:
+                suffix, next_prefix = gap[:join.start()], gap[join.end():]
+            else:
+                # 구분어가 없으면 양쪽 메뉴에 있는 옵션은 뒤 메뉴의 접두 표현으로 본다.
+                next_prefix = gap
+                shared_gap = True
+        next_options = ({option.name for group in aliases[next_hit[1]].children for option in group.children}
+                        if shared_gap else set())
+        current_prefix, prefix = prefix, next_prefix
         if not menu.is_available():  # FR-V11
             excluded.append(menu.name)
             continue
@@ -69,12 +101,13 @@ def match(text, menu_items, cutoff=0.8):
             continue
         option_ids, notes = [], []
         for group in menu.children:
-            picked = None
-            for option in group.available_items():
-                words = (option.name, *OPTION_WORDS.get(option.name, ()))
-                if any(_compact(w) in window for w in words) or IMPLIED.get(alias) == option.name:
-                    picked = option
-                    break
+            available = group.available_items()
+            picked = next((option for option in available if _mentions(option, current_prefix)), None)
+            if picked is None:
+                picked = next((option for option in available
+                               if option.name not in next_options and _mentions(option, suffix)), None)
+            if picked is None:
+                picked = next((option for option in available if IMPLIED.get(alias) == option.name), None)
             if picked is None and group.required:  # FR-V07 기본값
                 picked = (group.defaults() or [None])[0]
                 if picked:

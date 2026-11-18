@@ -1,0 +1,104 @@
+"""Voice matching regressions against the unmodified Beetlejuice demo menu."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from kiosk import create_app
+
+
+class DemoVoiceTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        app = create_app(Path(folder.name) / "kiosk.db", seed_demo=True)
+        self.client = app.test_client()
+        self.option_names = {
+            option.id: option.name
+            for menu in app.extensions["menu_service"].items().values()
+            for group in menu.children
+            for option in group.children
+        }
+
+    def candidates(self, text):
+        response = self.client.post("/voice/match", json={"text": text})
+        self.assertEqual(response.status_code, 200)
+        return response.json["items"]
+
+    def selections(self, items):
+        return [
+            (item["name"], item["quantity"], [self.option_names[i] for i in item["option_ids"]])
+            for item in items
+        ]
+
+    def test_01_TC_USA_01_iced_americano_l_candidate_and_cart_quote(self):
+        items = self.candidates("아이스 아메리카노 L")
+        quote = self.client.post("/api/cart/quote", json={"cart": items})
+        self.assertEqual(quote.status_code, 200)
+        line = quote.json["lines"][0]
+        self.assertEqual(
+            (self.selections(items), [option["name"] for option in line["options"]], quote.json["total"]),
+            ([("아메리카노", 1, ["ICE", "L"])], ["ICE", "L"], 3200),
+        )
+        self.assertEqual(items[0]["notes"], [])
+
+    def test_TC_FR_V05_size_forms_and_latin_letter_boundaries(self):
+        for text, size in (
+            ("아메리카노 큰 거", "L"),
+            ("라지 아메리카노", "L"),
+            ("아메리카노 l", "L"),
+            ("아메리카노 S", "S"),
+            ("아메리카노 XL", "S"),
+            ("아메리카노 LEMON", "S"),
+        ):
+            with self.subTest(text=text):
+                items = self.candidates(text)
+                self.assertEqual(self.selections(items), [("아메리카노", 1, ["HOT", size])])
+                self.assertEqual(
+                    "크기: S(기본)" in items[0]["notes"], text.endswith(("XL", "LEMON"))
+                )
+
+    def test_TC_FR_V05_flavor_after_quantity(self):
+        self.assertEqual(
+            self.selections(self.candidates("에이드 하나 레몬으로")),
+            [("수제청에이드", 1, ["레몬"])],
+        )
+
+    def test_TC_FR_V05_options_stay_with_their_menu(self):
+        cases = (
+            ("아메리카노 L ICE", [("아메리카노", 1, ["ICE", "L"])]),
+            ("에이드 하나 레몬으로 그리고 아이스 아메리카노 L",
+             [("수제청에이드", 1, ["레몬"]), ("아메리카노", 1, ["ICE", "L"])]),
+            ("에이드 하나 레몬으로 아이스 아메리카노 L",
+             [("수제청에이드", 1, ["레몬"]), ("아메리카노", 1, ["ICE", "L"])]),
+            ("아메리카노 하나 아이스로, 라떼 하나",
+             [("아메리카노", 1, ["ICE", "S"]), ("카페라떼", 1, ["HOT"])]),
+            ("아메리카노 하나 아이스 라떼 하나",
+             [("아메리카노", 1, ["HOT", "S"]), ("카페라떼", 1, ["ICE"])]),
+            ("아아 두 잔 라떼 하나",
+             [("아메리카노", 2, ["ICE", "S"]), ("카페라떼", 1, ["HOT"])]),
+        )
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(self.selections(self.candidates(text)), expected)
+
+    def test_TC_FR_V07_hot_chocolate_alias_selects_hot_without_default_note(self):
+        items = self.candidates("핫초코 하나")
+        self.assertEqual(self.selections(items), [("초코라떼", 1, ["HOT"])])
+        self.assertEqual(items[0]["notes"], [])
+
+    def test_TC_FR_V07_required_defaults_are_still_explained(self):
+        for text, notes in (
+            ("초코라떼", ["온도: HOT(기본)"]),
+            ("라떼 3잔", ["온도: HOT(기본)"]),
+            ("아메리카노", ["온도: HOT(기본)", "크기: S(기본)"]),
+            ("에이드", ["맛: 자몽(기본)"]),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.candidates(text)[0]["notes"], notes)
+
+    def test_TC_FR_V05_quantity_upper_boundary(self):
+        for spoken, expected in ((8, 8), (9, 9), (10, 9)):
+            with self.subTest(spoken=spoken):
+                self.assertEqual(
+                    self.candidates(f"에이드 {spoken}잔 레몬으로")[0]["quantity"], expected
+                )
