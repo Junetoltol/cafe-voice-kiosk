@@ -1,5 +1,5 @@
 """SS-1·SS-3: 고객 주문(SCR-01~06)과 직원 주문 처리(SCR-09)."""
-from flask import Blueprint, current_app, jsonify, render_template, request
+from flask import Blueprint, current_app, jsonify, render_template, request, send_from_directory
 
 from kiosk.domain.order import READY, RECEIVED
 from kiosk.services.order import OrderError
@@ -14,6 +14,12 @@ def svc(name):
 @blueprint.errorhandler(OrderError)
 def order_error(error):
     return jsonify({"error": error.message}), error.status
+
+
+@blueprint.get("/menu-photos/<path:name>")
+def menu_photo(name):
+    """FR-A05: 관리자가 올린 메뉴 사진(instance/menu_photos). 폴더 밖 경로는 404."""
+    return send_from_directory(svc("menu_photo_dir"), name, max_age=300)
 
 
 @blueprint.get("/")

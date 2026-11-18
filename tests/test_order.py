@@ -206,5 +206,47 @@ class AdminTests(Base):
             self.assertNotIn("000000", str(c.execute("SELECT * FROM setting").fetchall()))
 
 
+
+class MenuPhotoTests(unittest.TestCase):
+    """FR-A05, DC-07: 메뉴 그림 주소. 없으면 기본 이미지, 시연 그림은 /static, 올린 사진은 /menu-photos/."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.app = create_app(self.folder / "kiosk.db", seed_demo=True, seed_file=TEST_SEED)
+        self.client = self.app.test_client()
+        self.repository = self.app.extensions["repository"]
+
+    def set_photo(self, menu_id, path):
+        with closing(self.repository.connect()) as c:
+            c.execute("UPDATE menu SET photo_path = ? WHERE id = ?", (path, menu_id))
+            c.commit()
+
+    def photos(self):
+        return {i["id"]: i["photo_url"] for c in self.app.extensions["menu_service"].catalog() for i in c["items"]}
+
+    def test_TC_DC_07_default_image_when_no_photo(self):
+        self.assertEqual(self.photos()[1], "/static/img/menu/default.svg")
+
+    def test_TC_FR_A05_static_and_uploaded_photo_urls(self):
+        self.set_photo(1, "/static/img/menu/coffee.svg")
+        self.set_photo(6, "6.png")
+        photos = self.photos()
+        self.assertEqual(photos[1], "/static/img/menu/coffee.svg")
+        self.assertEqual(photos[6], "/menu-photos/6.png")
+        api = {i["id"]: i["photo_url"] for c in self.client.get("/api/menu").json["categories"] for i in c["items"]}
+        self.assertEqual(api[6], "/menu-photos/6.png")  # IF-07 JSON에도 같은 주소
+
+    def test_TC_FR_A05_uploaded_photo_served_and_traversal_blocked(self):
+        photo_dir = self.app.extensions["menu_photo_dir"]
+        photo_dir.mkdir(parents=True, exist_ok=True)
+        (photo_dir / "6.png").write_bytes(b"png")
+        r = self.client.get("/menu-photos/6.png")
+        self.assertEqual((r.status_code, r.data), (200, b"png"))
+        r.close()
+        self.assertEqual(self.client.get("/menu-photos/../kiosk.db").status_code, 404)
+        self.assertEqual(self.client.get("/menu-photos/%2e%2e/kiosk.db").status_code, 404)
+
 if __name__ == "__main__":
     unittest.main()
