@@ -1,19 +1,23 @@
 import os
 from pathlib import Path
 
-from flask import Flask, abort, request
+from flask import Flask, abort, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 from kiosk.controllers import admin, order, voice
 from kiosk.repository.kiosk import KioskRepository
 from kiosk.services.auth import AdminAuth
 from kiosk.services.menu import MenuService
 from kiosk.services.notification import ChangeLog, OrderEventBus
+from kiosk.services.operations import (
+    CUSTOMER_ERROR_MESSAGE, BackupService, ErrorLog, OperationsScheduler, log)
 from kiosk.services.order import OrderService
 from kiosk.services.payment import MockPayment
 from kiosk.workers.voice import VoiceProcess
 
 
-def create_app(database=None, payment=None, voice_process=None, seed_demo=False):
+def create_app(database=None, payment=None, voice_process=None, seed_demo=False, start_operations=False):
+    """start_operations=True(실제 실행)일 때만 백업 스케줄러를 돌린다. 테스트는 False."""
     app = Flask(__name__)
     app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
     app.secret_key = os.urandom(32)  # 관리자 세션은 서버 재시작 시 만료
@@ -22,6 +26,10 @@ def create_app(database=None, payment=None, voice_process=None, seed_demo=False)
     repository.initialize()
     if seed_demo:
         repository.load_demo_seed()
+    data_dir = Path(path).parent  # 설계서 2.1: kiosk.db와 같은 데이터 폴더에 backup/, logs/
+    error_log = ErrorLog(data_dir / "logs")
+    error_log.install()
+    backups = BackupService(repository, data_dir / "backup")
     menu_service = MenuService(repository)
     bus, changes = OrderEventBus(), ChangeLog()
     bus.subscribe(changes)
@@ -32,12 +40,27 @@ def create_app(database=None, payment=None, voice_process=None, seed_demo=False)
         changes=changes,
         admin_auth=AdminAuth(repository),
         voice_process=voice_process or VoiceProcess(),
+        backups=backups,
     )
+    if start_operations:
+        app.extensions["operations"] = OperationsScheduler([backups.run_if_due, error_log.prune]).start()
 
     @app.before_request
     def require_loopback():
         if request.remote_addr != "127.0.0.1":
             abort(403)
+
+    @app.errorhandler(Exception)
+    def unexpected_error(error):
+        """REL-03: 내부 오류는 로그에만 남기고(MNT-02) 고객에게는 정해진 안내 문구만 보낸다."""
+        if isinstance(error, HTTPException):
+            return error
+        log.error("%s %s (%s) | %s: %s", request.method, request.path, request.endpoint,
+                  type(error).__name__, error, exc_info=error)
+        if request.path.startswith(("/api/", "/voice/")) or request.is_json:
+            return jsonify({"error": CUSTOMER_ERROR_MESSAGE}), 500
+        return (f'<!doctype html><meta charset="utf-8"><p style="font-size:32px">{CUSTOMER_ERROR_MESSAGE}</p>'
+                '<p style="font-size:32px"><a href="/">처음 화면으로</a></p>'), 500
 
     for controller in (order.blueprint, voice.blueprint, admin.blueprint):
         app.register_blueprint(controller)

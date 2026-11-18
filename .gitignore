@@ -31,3 +31,6 @@ api-keys.*
 *.key
 *.p12
 !.env.example
+
+# 매장 PC별 실행 설정
+scripts/windows/kiosk.env.bat
