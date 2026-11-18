@@ -9,9 +9,16 @@
 
 <!-- SCR-02 메뉴 목록 -->
 <section id="scr-02">
-  <h1>메뉴 목록</h1>
+  <h1>메뉴를 골라 주세요</h1>
+  <!-- 카테고리 탭: 한 번에 한 카테고리만 보여 준다(5장 SCR-02, UI-5) -->
+  <div class="tabs" role="tablist">
   {% for category in categories %}
-  <section class="category">
+    <button class="tab{% if loop.first %} on{% endif %}" type="button" role="tab" data-tab="cat-{{ loop.index }}"
+      aria-selected="{{ 'true' if loop.first else 'false' }}">{{ category.name }}</button>
+  {% endfor %}
+  </div>
+  {% for category in categories %}
+  <section class="category" id="cat-{{ loop.index }}" role="tabpanel" {% if not loop.first %}hidden{% endif %}>
     <h2>{{ category.name }}</h2>
     <div class="grid">
     {% for item in category['items'] %}
@@ -28,7 +35,11 @@
   {% endfor %}
   <div class="cart-bar">
     <span>장바구니 <b id="cart-count">0</b>개 · <b id="cart-total">0</b>원</span>
-    <button class="action" id="go-cart" type="button" disabled>장바구니 보기</button>
+    <span class="row">
+      <button class="small" id="go-cart" type="button" disabled>장바구니 보기</button>
+      <!-- USA-03: 장바구니를 거치지 않고 바로 주문 확인으로(5장 SCR-02 ⑤) -->
+      <button class="action" id="go-confirm-bar" type="button" disabled>주문하기</button>
+    </span>
   </div>
 </section>
 
@@ -67,12 +78,13 @@
     <button type="button" class="action" data-value="매장">매장</button>
     <button type="button" class="action" data-value="포장">포장</button></div>
   <h2>결제 방법</h2>
-  <div class="row choice" data-group="payment_method">
-    <button type="button" class="action" data-value="카드">카드</button>
-    <button type="button" class="action" data-value="간편결제">간편결제</button></div>
+  <!-- USA-03: 결제 수단을 누르면 바로 결제한다. 매장/포장을 고르기 전에는 누를 수 없다(5장 SCR-05) -->
+  <p id="pay-hint">먼저 매장/포장을 골라 주세요.</p>
+  <div class="row pay" id="pay-methods">
+    <button type="button" class="action" data-pay="카드" disabled>카드</button>
+    <button type="button" class="action" data-pay="간편결제" disabled>간편결제</button></div>
   <p class="error" id="pay-error" role="alert"></p>
-  <div class="row"><button class="small" type="button" data-show="scr-04">이전</button>
-    <button class="action" type="button" id="pay">결제하기</button></div>
+  <div class="row"><button class="small" type="button" data-show="scr-04">이전</button></div>
 </section>
 
 <!-- SCR-06 주문 완료 -->
