@@ -15,3 +15,4 @@ ADMIN_IDLE_SECONDS = 300  # 5분 무입력 로그아웃
 
 LOG_RETENTION_DAYS = 30      # MNT-02 오류 로그 보관
 BACKUP_RETENTION_DAYS = 365  # DB-06 주문 데이터 1년 보관
+MENU_PHOTO_FOLDER = "menu_photos"  # FR-A05 메뉴 사진 저장 폴더(데이터 폴더 안). 없으면 기본 이미지(DC-07)

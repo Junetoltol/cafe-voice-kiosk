@@ -5,6 +5,7 @@ from flask import Flask, abort, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from kiosk.controllers import admin, order, voice
+from kiosk.domain.settings import MENU_PHOTO_FOLDER
 from kiosk.repository.kiosk import KioskRepository
 from kiosk.services.auth import AdminAuth
 from kiosk.services.menu import MenuService
@@ -16,8 +17,10 @@ from kiosk.services.payment import MockPayment
 from kiosk.workers.voice import VoiceProcess
 
 
-def create_app(database=None, payment=None, voice_process=None, seed_demo=False, start_operations=False):
-    """start_operations=True(실제 실행)일 때만 백업 스케줄러를 돌린다. 테스트는 False."""
+def create_app(database=None, payment=None, voice_process=None, seed_demo=False, start_operations=False,
+               seed_file=None):
+    """start_operations=True(실제 실행)일 때만 백업 스케줄러를 돌린다. 테스트는 False.
+    seed_file: seed_demo일 때 넣을 파일. 테스트는 tests/fixtures/test_seed.sql을 넘겨 시연 메뉴 변경과 분리한다."""
     app = Flask(__name__)
     app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
     app.secret_key = os.urandom(32)  # 관리자 세션은 서버 재시작 시 만료
@@ -25,11 +28,12 @@ def create_app(database=None, payment=None, voice_process=None, seed_demo=False,
     repository = KioskRepository(Path(path))
     repository.initialize()
     if seed_demo:
-        repository.load_demo_seed()
+        repository.load_demo_seed(seed_file)
     data_dir = Path(path).parent  # 설계서 2.1: kiosk.db와 같은 데이터 폴더에 backup/, logs/
     error_log = ErrorLog(data_dir / "logs")
     error_log.install()
-    backups = BackupService(repository, data_dir / "backup")
+    photo_dir = data_dir / MENU_PHOTO_FOLDER  # C(SCR-11)가 메뉴 사진을 저장할 곳
+    backups = BackupService(repository, data_dir / "backup", photo_dir=photo_dir)
     menu_service = MenuService(repository)
     bus, changes = OrderEventBus(), ChangeLog()
     bus.subscribe(changes)
@@ -41,6 +45,7 @@ def create_app(database=None, payment=None, voice_process=None, seed_demo=False,
         admin_auth=AdminAuth(repository),
         voice_process=voice_process or VoiceProcess(),
         backups=backups,
+        menu_photo_dir=photo_dir,
     )
     if start_operations:
         app.extensions["operations"] = OperationsScheduler([backups.run_if_due, error_log.prune]).start()
