@@ -81,7 +81,7 @@ function renderCart() {
   $("cart-count").textContent = S.cart.reduce((s, l) => s + l.quantity, 0);
   $("cart-total").textContent = $("cart-sum").textContent = won(total);
   $("go-cart").disabled = S.cart.length === 0;
-  $("go-confirm").disabled = S.cart.length === 0;  // FR-C07
+  $("go-confirm").disabled = $("go-confirm-bar").disabled = S.cart.length === 0;  // FR-C07
   $("cart-lines").innerHTML = S.cart.map((l) => lineHtml(l, true)).join("") || "<li>장바구니가 비어 있습니다.</li>";
 }
 
@@ -92,16 +92,27 @@ async function goConfirm() {
     const q = await api("/api/cart/quote", { cart: S.cart });
     S.quotedTotal = q.total; S.requestId = crypto.randomUUID(); S.choice = {};
     document.querySelectorAll(".choice button").forEach((b) => b.classList.remove("on"));
+    setPayEnabled(false);
     $("confirm-lines").innerHTML = S.cart.map((l) => lineHtml(l, false)).join("");
     $("confirm-sum").textContent = won(q.total);
     $("pay-error").textContent = "";
     show("scr-05");
-  } catch (e) { $("cart-error").textContent = e.message; loadMenu(); }
+  } catch (e) {  // 품절·가격 변경 안내는 장바구니 화면에서 보여 준다(5장 SCR-04 예외)
+    show("scr-04"); $("cart-error").textContent = e.message; loadMenu().then(renderCart);
+  }
 }
-async function pay() {
-  if (!S.choice.order_type || !S.choice.payment_method)
-    return ($("pay-error").textContent = "매장/포장과 결제 방법을 골라 주세요.");
-  $("pay").disabled = true;
+function setPayEnabled(on) {
+  document.querySelectorAll("[data-pay]").forEach((b) => (b.disabled = !on));
+  $("pay-hint").textContent = on ? "결제 방법을 누르면 바로 결제됩니다." : "먼저 매장/포장을 골라 주세요.";
+}
+async function pay(method) {
+  if (!S.choice.order_type) return ($("pay-error").textContent = "먼저 매장/포장을 골라 주세요.");
+  S.choice.payment_method = method;
+  // SAF-02: 저장이 끝날 때까지 SCR-05의 모든 버튼을 잠근다
+  const buttons = [...$("scr-05").querySelectorAll("button")];
+  buttons.forEach((b) => (b.disabled = true));
+  $("pay-error").textContent = "";
+  $("pay-hint").textContent = "주문을 저장하고 있어요.";
   try {
     const r = await api("/api/orders", { cart: S.cart, request_id: S.requestId, expected_total: S.quotedTotal,
       voice: S.cart.some((l) => l.voice), ...S.choice });
@@ -109,8 +120,21 @@ async function pay() {
     $("order-no").textContent = r.order_no;
     show("scr-06");
     setTimeout(goHome, 15000);
-  } catch (e) { $("pay-error").textContent = e.message; }
-  finally { $("pay").disabled = false; }
+  } catch (e) {
+    $("pay-error").textContent = e.message;
+    buttons.forEach((b) => (b.disabled = false));
+    setPayEnabled(true);
+  }
+}
+
+// ---------- 카테고리 탭 ----------
+function showTab(id) {
+  document.querySelectorAll(".tab").forEach((t) => {
+    const on = t.dataset.tab === id;
+    t.classList.toggle("on", on); t.setAttribute("aria-selected", on);
+  });
+  document.querySelectorAll(".category").forEach((c) => (c.hidden = c.id !== id));
+  window.scrollTo(0, 0);
 }
 
 // ---------- 이벤트 ----------
@@ -123,10 +147,13 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.dec) { const l = find(b.dataset.dec); if (l.quantity > 1) l.quantity--; persist(); renderCart(); }
   else if (b.dataset.del) { S.cart = S.cart.filter((l) => l.key !== b.dataset.del); persist(); renderCart(); }
   else if (b.dataset.show) show(b.dataset.show);
+  else if (b.dataset.tab) showTab(b.dataset.tab);
+  else if (b.dataset.pay) pay(b.dataset.pay);
   else if (b.hasAttribute("data-close")) b.closest("dialog").close();
   else if (b.parentElement.classList.contains("choice")) {
     b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
     S.choice[b.parentElement.dataset.group] = b.dataset.value;
+    if (b.parentElement.dataset.group === "order_type") { setPayEnabled(true); $("pay-error").textContent = ""; }
   } else if (b.hasAttribute("data-confirm-home") && S.cart.length && !confirmHome(e)) e.preventDefault();
 });
 // FR-C11 / UI-7: 장바구니가 있으면 처음으로 가기 전에 한 번 더 누르게 한다(브라우저 대화상자 대신)
@@ -142,7 +169,7 @@ $("scr-03").addEventListener("change", updateOptionPrice);
 $("opt-add").onclick = addCurrent;
 $("go-cart").onclick = () => show("scr-04");
 $("go-confirm").onclick = goConfirm;
-$("pay").onclick = pay;
+$("go-confirm-bar").onclick = goConfirm;
 
 initBigText();
 initIdleReset(goHome);

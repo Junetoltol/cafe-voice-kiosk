@@ -1,0 +1,104 @@
+"""고객 화면(SCR-01~06) 구성 검증. 테스트 이름의 TC-<요구사항 ID>가 보고서 테스트 케이스 ID다.
+
+화면 동작(터치 수, 버튼 크기, 글자 크기, 대비)은 브라우저에서 1080x1920으로 따로 측정한다.
+여기서는 서버가 내려 주는 HTML·CSS에 필요한 요소가 빠지지 않았는지를 확인한다.
+"""
+import re
+import sqlite3
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+
+from kiosk import create_app
+
+TEST_SEED = Path(__file__).with_name("fixtures") / "test_seed.sql"
+ROOT = Path(__file__).resolve().parents[1] / "kiosk"
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.database = Path(folder.name) / "kiosk.db"
+        self.app = create_app(self.database, seed_demo=True, seed_file=TEST_SEED)
+        self.client = self.app.test_client()
+
+    def page(self, path):
+        response = self.client.get(path)
+        self.assertEqual(response.status_code, 200)
+        return response.get_data(as_text=True)
+
+
+class HomeScreen(Base):
+    def test_TC_FR_C13_home_has_big_text_button(self):
+        html = self.page("/")
+        self.assertIn('id="btn-big"', html)
+        self.assertIn("js/common.js", html)
+
+    def test_TC_DC_07_home_shows_no_brand_name(self):
+        self.assertNotIn("비틀쥬스", self.page("/"))
+
+    def test_TC_FR_C01_home_offers_touch_order(self):
+        self.assertIn('href="/menu"', self.page("/"))
+
+
+class MenuScreen(Base):
+    def test_TC_USA_03_one_tab_per_category_and_only_first_shown(self):
+        html = self.page("/menu")
+        tabs = re.findall(r'data-tab="(cat-\d+)"', html)
+        self.assertEqual(tabs, ["cat-1", "cat-2", "cat-3"])
+        panels = re.findall(r'<section class="category" id="(cat-\d+)"[^>]*?(hidden)?>', html)
+        self.assertEqual([(p, h) for p, h in panels], [("cat-1", ""), ("cat-2", "hidden"), ("cat-3", "hidden")])
+        for name in ("커피", "음료", "디저트"):
+            self.assertIn(f">{name}</button>", html)
+
+    def test_TC_USA_03_cart_bar_goes_straight_to_order(self):
+        html = self.page("/menu")
+        self.assertIn('id="go-cart"', html)
+        self.assertIn('id="go-confirm-bar"', html)
+
+    def test_TC_USA_03_payment_buttons_pay_directly_and_start_disabled(self):
+        html = self.page("/menu")
+        self.assertNotIn('id="pay"', html)
+        for method in ("카드", "간편결제"):
+            self.assertRegex(html, rf'data-pay="{method}" disabled')
+
+    def test_TC_FR_C13_menu_has_big_text_button(self):
+        self.assertIn('id="btn-big"', self.page("/menu"))
+
+    def test_TC_FR_C02_sold_out_menu_is_marked(self):
+        with closing(sqlite3.connect(self.database)) as c:
+            c.execute("UPDATE menu SET is_sold_out = 1 WHERE id = 1")
+            c.commit()
+        html = self.page("/menu")
+        card = re.search(r'<button class="menu-card"[^>]*data-id="1"[^>]*>.*?</button>', html, re.S).group(0)
+        self.assertIn("disabled", card)
+        self.assertIn("품절", card)
+
+
+class TouchScreen(Base):
+    def css(self):
+        return (ROOT / "static" / "css" / "kiosk.css").read_text(encoding="utf-8")
+
+    def test_TC_USA_04_blocks_zoom_selection_and_long_press(self):
+        css = self.css()
+        self.assertIn("touch-action: pan-x pan-y", css)
+        self.assertIn("user-select: none", css)
+        self.assertIn("-webkit-touch-callout: none", css)
+        self.assertRegex(css, r"input, textarea \{[^}]*user-select: text")
+
+    def test_TC_USA_04_context_menu_blocked_on_customer_screens(self):
+        js = (ROOT / "static" / "js" / "common.js").read_text(encoding="utf-8")
+        self.assertIn('"contextmenu"', js)
+
+    def test_TC_USA_04_minimum_text_and_button_size(self):
+        css = self.css()
+        self.assertRegex(css, r"body \{[^}]*font: [^;]*28px")
+        self.assertRegex(css, r"\.action \{[^}]*min-height: 96px")
+        self.assertRegex(css, r"\.small \{[^}]*min-height: 64px")
+        self.assertRegex(css, r"\.tab \{[^}]*min-height: 88px")
+
+
+if __name__ == "__main__":
+    unittest.main()

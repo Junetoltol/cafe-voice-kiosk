@@ -1,3 +1,8 @@
+/* 터치 화면: 두 번 탭·두 손가락 확대, 글자 선택, 길게 누르기 메뉴를 막는다(입력 칸은 글자 선택 허용) */
+html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; }
 body {
   margin: 0;
   background: #faf7f2;
@@ -64,6 +69,7 @@ h2 { font-size: 1.15em; }
 }
 .lines { list-style: none; padding: 0; }
 .lines li { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid #ddd6ce; }
+.lines small { font-size: 1em; color: #5a4a3e; }  /* USA-04: 옵션 글자도 24px 이상 */
 .qty { display: inline-flex; gap: 12px; align-items: center; }
 .total { font-size: 1.15em; }
 .error { color: #a1260d; min-height: 1.5em; }
@@ -78,6 +84,11 @@ fieldset { border: 1px solid #ddd6ce; border-radius: 8px; margin: 0 0 16px; }
 #admin-corner { position: fixed; top: 0; right: 0; width: 150px; height: 150px; }
 input[type=text], input[type=password] { font: inherit; padding: 12px; width: 100%; box-sizing: border-box; }
 meter { width: 100%; height: 32px; }
+/* B: 고객 화면 카테고리 탭(SCR-02), 대기 화면 큰 글씨 버튼(SCR-01) */
+.tabs { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 12px 0; background: #faf7f2; }
+.tab { min-height: 88px; padding: 0 8px; border: 2px solid #302016; border-radius: 8px; background: #fff; color: #302016; font: inherit; }
+.tab.on { background: #302016; color: #fff; }
+.home-big { position: fixed; left: 32px; bottom: 32px; }
 /* SCR-09 직원 화면(보조 모니터) */
 .staff { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; font-size: 22px; }
 .ticket { background: #fff; border: 3px solid #ddd6ce; border-radius: 12px; padding: 16px; margin-bottom: 16px; }

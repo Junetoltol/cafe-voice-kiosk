@@ -2,7 +2,7 @@
 {% block screen %}SCR-01{% endblock %}
 {% block content %}
 <div id="admin-corner" aria-hidden="true"></div>
-<h1>비틀쥬스 주문</h1>
+<h1>주문 방법을 골라 주세요</h1>
 <a class="action" href="{{ url_for('order.menu') }}">터치로 주문</a>
 {% if voice_available %}
 <a class="action" href="{{ url_for('voice.page') }}">말로 주문</a>
@@ -10,11 +10,15 @@
 <button class="action" disabled aria-describedby="voice-message">말로 주문</button>
 <p id="voice-message">지금은 터치로 주문해 주세요</p>
 {% endif %}
+<!-- FR-C13: 모든 고객 화면에 큰 글씨. 대기 화면으로 돌아오면 기본 글씨로 되돌린다(5장 SCR-01) -->
+<button class="small home-big" id="btn-big" type="button">큰 글씨</button>
 <section class="ready" aria-live="polite">
   <h2>준비 완료</h2>
   <p id="ready-numbers">-</p>
 </section>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
 <script>
+sessionStorage.removeItem("big"); initBigText();
 // FR-S05, IF-06: 준비완료 번호 3초 폴링
 async function ready() {
   try {

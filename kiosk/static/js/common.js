@@ -42,4 +42,7 @@ function initIdleReset(onReset) {
   return { reset, ask };
 }
 
+// 터치 화면: 길게 눌러 뜨는 메뉴를 막는다(입력 칸은 제외)
+document.addEventListener("contextmenu", (e) => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
+
 function goHome() { sessionStorage.removeItem("cart"); location.href = "/"; }
