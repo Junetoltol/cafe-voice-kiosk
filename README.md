@@ -85,21 +85,21 @@ PR #1에서 핵심 흐름은 구현되어 있습니다. 아래 체크리스트�
 - [ ] Windows 부팅 시 자동 실행·장애 시 재시작 스크립트(AVL-01~02)
 - [ ] 보고서 통합, 단위 테스트 결과표 정리, PDF 제출
 
-### B. 고객 화면 (이름)
+### B. 고객 화면 (윤지호)
 담당 파일: `kiosk/templates/home.html`, `menu.html`, `kiosk/static/js/customer.js`, `common.js`, `kiosk/static/css/kiosk.css`
 - [ ] 실제 비틀쥬스 메뉴·가격으로 `demo_seed.sql` 교체(사진 경로 포함)
 - [ ] 1080×1920 세로 화면에서 레이아웃 점검(터치 크기, 글자, 대비: USA-03~05)
 - [ ] 카테고리 탭 또는 바로가기(메뉴가 많아질 경우)
 - [ ] 사용자 매뉴얼 3.2(고객 화면) 캡처
 
-### C. 직원·관리자 화면 (이름)
+### C. 직원·관리자 화면 (변영빈)
 담당 파일: `kiosk/templates/staff.html`, `admin_*.html`, `kiosk/static/js/staff.js`, `kiosk/controllers/admin.py`
 - [ ] SCR-11 메뉴·카테고리·옵션·음성 별칭 관리(FR-A02~A05)
 - [ ] SCR-13 주문·매출 조회, 취소 제외 집계(FR-A07~A08), CSV(FR-A09, 선택)
 - [ ] SCR-14 설정: 음성 기능 토글(FR-A10), PIN 변경(FR-A11)
 - [ ] 사용자 매뉴얼 3.4·3.5 캡처, **발표자료**
 
-### D. 음성 주문·테스트 (이름)
+### D. 음성 주문·테스트 (유승열)
 담당 파일: `kiosk/templates/voice.html`, `kiosk/static/js/voice.js`, `kiosk/services/voice_match.py`, `kiosk/workers/voice.py`
 - [ ] 대상 PC에서 base·small 모델 응답 시간·메모리 비교 후 결정(DT-01)
 - [ ] 매장 메뉴로 시험 문장 50개 만들어 인식률 측정, 유사도 기준 결정(TBD-07, PER-05)
