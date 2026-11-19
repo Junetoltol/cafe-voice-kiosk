@@ -30,6 +30,7 @@ document.getElementById("pin-form").onsubmit = async (e) => {
   };
   const res = await fetch("/api/admin/pin", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body) });
+  if (res.status === 401) { location.href = "/admin/login"; return; }  // 5분 무입력 로그아웃
   const d = await res.json();
   document.getElementById("pin-msg").textContent = res.ok ? "PIN을 바꿨습니다." : d.error;
   document.getElementById("pin-form").reset();

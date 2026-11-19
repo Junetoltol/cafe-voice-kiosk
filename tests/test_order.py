@@ -214,7 +214,8 @@ class AdminTests(Base):
         self.client.post("/admin/login", json={"pin": "000000"})
         r = self.client.post("/api/admin/pin", json={
             "current_pin": "999999", "new_pin": "111111", "new_pin_confirm": "111111"})
-        self.assertEqual(r.status_code, 401)
+        self.assertEqual(r.status_code, 400)  # 401은 로그인 만료 전용
+        self.assertIn("맞지 않습니다", r.json["error"])
 
     def test_TC_FR_A11_mismatched_new_pin_rejected(self):
         self.client.post("/admin/login", json={"pin": "000000"})
@@ -231,6 +232,22 @@ class AdminTests(Base):
         self.client.post("/admin/logout")
         self.assertEqual(self.client.post("/admin/login", json={"pin": "000000"}).status_code, 401)
         self.assertEqual(self.client.post("/admin/login", json={"pin": "111111"}).status_code, 200)
+
+    def test_TC_FR_A11_pin_change_is_not_logged_as_login_and_bad_format_rejected(self):
+        self.client.post("/admin/login", json={"pin": "000000"})
+        r = self.client.post("/api/admin/pin", json={
+            "current_pin": "000000", "new_pin": "12", "new_pin_confirm": "12"})
+        self.assertEqual(r.status_code, 400)
+        self.client.post("/api/admin/pin", json={
+            "current_pin": "000000", "new_pin": "111111", "new_pin_confirm": "111111"})
+        with closing(sqlite3.connect(self.database)) as c:
+            logins = c.execute("SELECT COUNT(*) FROM admin_log WHERE action = '관리자 로그인'").fetchone()[0]
+        self.assertEqual(logins, 1)
+
+    def test_TC_FR_A11_settings_reachable_from_soldout_screen(self):
+        self.client.post("/admin/login", json={"pin": "000000"})
+        self.assertIn(b'href="/admin/settings"', self.client.get("/admin/soldout").data)
+
 
 class MenuPhotoTests(unittest.TestCase):
     """FR-A05, DC-07: 메뉴 그림 주소. 없으면 기본 이미지, 시연 그림은 /static, 올린 사진은 /menu-photos/."""

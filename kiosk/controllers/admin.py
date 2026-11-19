@@ -59,7 +59,6 @@ def set_soldout(menu_id):  # FR-A06
     return jsonify({"ok": True})
 
 
-
 @blueprint.get("/admin/settings")
 @login_required
 def settings_screen():  # SCR-14
@@ -69,18 +68,18 @@ def settings_screen():  # SCR-14
 @blueprint.post("/api/admin/pin")
 @login_required
 def update_pin():  # FR-A11
+    """새 PIN을 먼저 검사하고 현재 PIN을 확인한다. 현재 PIN이 틀리면 400(401은 로그인 만료 전용)."""
     body = request.get_json(silent=True) or {}
-    current = body.get("current_pin", "")
-    new1 = body.get("new_pin", "")
-    new2 = body.get("new_pin_confirm", "")
+    current, new1, new2 = (str(body.get(k, "")) for k in ("current_pin", "new_pin", "new_pin_confirm"))
     auth = current_app.extensions["admin_auth"]
-    ok, message = auth.login(current)
-    if not ok:
-        return jsonify({"error": message}), 401
     if new1 != new2:
         return jsonify({"error": "새 PIN이 서로 다릅니다."}), 400
     try:
-        auth.change_pin(new1)
+        auth.check_format(new1)
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
+    ok, message = auth.verify(current)
+    if not ok:
+        return jsonify({"error": message}), 400
+    auth.change_pin(new1)
     return jsonify({"ok": True})
