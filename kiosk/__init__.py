@@ -5,10 +5,11 @@ from flask import Flask, abort, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from kiosk.controllers import admin, order, voice
-from kiosk.domain.settings import MENU_PHOTO_FOLDER
+from kiosk.domain.settings import MAX_REQUEST_BYTES, MENU_PHOTO_FOLDER
 from kiosk.repository.kiosk import KioskRepository
 from kiosk.services.auth import AdminAuth
 from kiosk.services.menu import MenuService
+from kiosk.services.menu_photos import MenuPhotoStore
 from kiosk.services.notification import ChangeLog, OrderEventBus
 from kiosk.services.operations import (
     CUSTOMER_ERROR_MESSAGE, BackupService, ErrorLog, OperationsScheduler, log)
@@ -23,6 +24,7 @@ def create_app(database=None, payment=None, voice_process=None, seed_demo=False,
     seed_file: seed_demo일 때 넣을 파일. 테스트는 tests/fixtures/test_seed.sql을 넘겨 시연 메뉴 변경과 분리한다."""
     app = Flask(__name__)
     app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
+    app.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_BYTES  # 너무 큰 업로드는 413
     app.secret_key = os.urandom(32)  # 관리자 세션은 서버 재시작 시 만료
     path = database if database is not None else Path(app.instance_path) / "kiosk.db"
     repository = KioskRepository(Path(path))
@@ -46,6 +48,7 @@ def create_app(database=None, payment=None, voice_process=None, seed_demo=False,
         voice_process=voice_process or VoiceProcess(),
         backups=backups,
         menu_photo_dir=photo_dir,
+        menu_photos=MenuPhotoStore(photo_dir),  # C(SCR-11): save(menu_id, request.files["photo"]) → 파일 이름
     )
     if start_operations:
         app.extensions["operations"] = OperationsScheduler([backups.run_if_due, error_log.prune]).start()
