@@ -91,6 +91,31 @@ class MenuScreen(Base):
         self.assertEqual(img(3), "/static/img/menu/default.svg")
 
 
+    def test_TC_FR_C02_nine_menus_per_page_with_page_buttons(self):
+        with closing(sqlite3.connect(self.database)) as c:
+            c.executemany("INSERT INTO menu (category_id, name, price, sort_order) VALUES (1, ?, 3000, ?)",
+                          [(f"추가메뉴{i}", 10 + i) for i in range(8)])  # 커피 3개 + 8개 = 11개
+            c.commit()
+        html = self.page("/menu")
+        coffee = re.search(r'<section class="category" id="cat-1".*?</section>', html, re.S).group(0)
+        self.assertIn('data-pages="2"', coffee)
+        cards = re.findall(r'<button class="menu-card"[^>]*>', coffee)
+        self.assertEqual(len(cards), 11)
+        self.assertEqual(sum("hidden" in c for c in cards), 2)  # 10번째부터 다음 쪽
+        self.assertIn(">앞 메뉴</button>", coffee)
+        self.assertIn(">다음 메뉴</button>", coffee)
+        drinks = re.search(r'<section class="category" id="cat-2".*?</section>', html, re.S).group(0)
+        self.assertNotIn("다음 메뉴", drinks)  # 9개 이하면 쪽 버튼 없음
+
+    def test_TC_FR_C11_voice_button_on_menu_and_cart(self):
+        html = self.page("/menu")
+        self.assertEqual(len(re.findall(r"<button[^>]*data-voice[^>]*>말로 주문</button>", html)), 2)
+
+    def test_TC_DC_07_photo_keeps_server_url_for_refresh(self):
+        html = self.page("/menu")
+        self.assertRegex(html, r'<img src="([^"]+)" data-url="\1"')
+
+
 class TouchScreen(Base):
     def css(self):
         return (ROOT / "static" / "css" / "kiosk.css").read_text(encoding="utf-8")

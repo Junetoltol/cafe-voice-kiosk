@@ -19,9 +19,14 @@ async function loadMenu() {  // IF-07: 3초 폴링으로 품절 반영
       if (!m) { b.disabled = true; return; }
       b.disabled = m.sold_out;
       b.querySelector(".label").textContent = `${m.name} · ${won(m.price)}원${m.sold_out ? " · 품절" : ""}`;
-      const img = b.querySelector("img");  // 관리자가 사진을 바꾸면 3초 안에 반영(FR-A05)
-      if (img && m.photo_url && img.getAttribute("src") !== m.photo_url) { img.onerror = null; img.src = m.photo_url;
-        img.onerror = () => { img.onerror = null; img.src = "/static/img/menu/default.svg"; }; }
+      const img = b.querySelector("img");
+      // 관리자가 사진을 바꾸면 3초 안에 반영(FR-A05). 기본 이미지로 대체된 뒤에도 다시 불러오지 않게
+      // 화면의 src가 아니라 서버가 준 주소(data-url)와 비교한다
+      if (img && m.photo_url && img.dataset.url !== m.photo_url) {
+        img.dataset.url = m.photo_url;
+        img.onerror = () => { img.onerror = null; img.src = "/static/img/menu/default.svg"; };
+        img.src = m.photo_url;
+      }
     });
   } catch (e) {}
 }
@@ -137,7 +142,28 @@ function showTab(id) {
     t.classList.toggle("on", on); t.setAttribute("aria-selected", on);
   });
   document.querySelectorAll(".category").forEach((c) => (c.hidden = c.id !== id));
+  showPage($(id), 0);
+}
+// ---------- 쪽 넘김(9개씩) ----------
+function showPage(cat, page) {
+  const pages = +cat.dataset.pages || 1;
+  page = Math.min(pages - 1, Math.max(0, page));
+  cat.dataset.page = page;
+  cat.querySelectorAll(".menu-card").forEach((c) => (c.hidden = +c.dataset.page !== page));
+  const pager = cat.querySelector(".pager");
+  if (pager) {
+    pager.querySelector("b").textContent = page + 1;
+    pager.querySelector('[data-page-step="-1"]').disabled = page === 0;
+    pager.querySelector('[data-page-step="1"]').disabled = page === pages - 1;
+  }
   window.scrollTo(0, 0);
+}
+// ---------- 말로 주문(UI-7) ----------
+async function checkVoice() {
+  try {
+    const r = await (await fetch("/voice/status")).json();
+    document.querySelectorAll("[data-voice]").forEach((b) => (b.disabled = !r.available));
+  } catch (e) {}
 }
 
 // ---------- 이벤트 ----------
@@ -152,6 +178,8 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.show) show(b.dataset.show);
   else if (b.dataset.tab) showTab(b.dataset.tab);
   else if (b.dataset.pay) pay(b.dataset.pay);
+  else if (b.dataset.pageStep) { const cat = b.closest(".category"); showPage(cat, +cat.dataset.page + +b.dataset.pageStep); }
+  else if (b.hasAttribute("data-voice")) { persist(); location.href = "/voice"; }
   else if (b.hasAttribute("data-close")) b.closest("dialog").close();
   else if (b.parentElement.classList.contains("choice")) {
     b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));

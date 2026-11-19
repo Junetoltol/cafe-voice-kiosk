@@ -18,13 +18,16 @@
   {% endfor %}
   </div>
   {% for category in categories %}
-  <section class="category" id="cat-{{ loop.index }}" role="tabpanel" {% if not loop.first %}hidden{% endif %}>
+  {% set pages = ((category['items']|length + 8) // 9) or 1 %}
+  <section class="category" id="cat-{{ loop.index }}" role="tabpanel" data-pages="{{ pages }}" data-page="0" {% if not loop.first %}hidden{% endif %}>
     <h2>{{ category.name }}</h2>
     <div class="grid">
     {% for item in category['items'] %}
-      <button class="menu-card" type="button" data-id="{{ item.id }}" {% if item.is_sold_out %}disabled{% endif %}>
+      {# 5장 SCR-02 ⑦: 한 쪽에 3열 × 3줄, 9개씩 쪽을 나눈다 #}
+      <button class="menu-card" type="button" data-id="{{ item.id }}" data-page="{{ loop.index0 // 9 }}"
+        {% if loop.index0 >= 9 %}hidden{% endif %} {% if item.is_sold_out %}disabled{% endif %}>
         {# 메뉴 그림: 서버가 정한 photo_url, 못 불러오면 기본 이미지(README 메뉴 그림 규칙, DC-07) #}
-        <img src="{{ item.photo_url }}" alt="" width="160" height="160" draggable="false"
+        <img src="{{ item.photo_url }}" data-url="{{ item.photo_url }}" alt="" width="160" height="160" draggable="false"
           onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/menu/default.svg') }}'">
         <span class="label">{{ item.name }} · {{ "{:,}".format(item.price) }}원{% if item.is_sold_out %} · 품절{% endif %}</span>
       </button>
@@ -32,6 +35,14 @@
       <p>등록된 메뉴가 없습니다.</p>
     {% endfor %}
     </div>
+    {% if pages > 1 %}
+    <!-- 밀기(스와이프)를 모르는 고객도 넘길 수 있게 버튼으로 쪽을 넘긴다(FR-C02 구체화) -->
+    <div class="pager">
+      <button class="small" type="button" data-page-step="-1" disabled>앞 메뉴</button>
+      <span class="page-no"><b>1</b> / {{ pages }}</span>
+      <button class="small" type="button" data-page-step="1">다음 메뉴</button>
+    </div>
+    {% endif %}
   </section>
   {% else %}
   <p>등록된 메뉴가 없습니다.</p>
@@ -43,6 +54,8 @@
       <!-- USA-03: 장바구니를 거치지 않고 바로 주문 확인으로(5장 SCR-02 ⑤) -->
       <button class="action" id="go-confirm-bar" type="button" disabled>주문하기</button>
     </span>
+    <!-- UI-7: 오른쪽 아래 [말로 주문]. 담은 메뉴는 그대로 두고 SCR-07로(5장 SCR-02) -->
+    <div class="voice-row"><button class="small" type="button" data-voice disabled>말로 주문</button></div>
   </div>
 </section>
 
@@ -67,6 +80,7 @@
   <ul id="cart-lines" class="lines"></ul>
   <p class="total">총 금액 <b id="cart-sum">0</b>원</p>
   <p class="error" id="cart-error" role="alert"></p>
+  <div class="voice-row"><button class="small" type="button" data-voice disabled>말로 주문</button></div>
   <div class="row"><button class="small" type="button" data-show="scr-02">이전</button>
     <button class="action" type="button" id="go-confirm">주문하기</button></div>
 </section>
