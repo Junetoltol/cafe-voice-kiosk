@@ -4,7 +4,6 @@
 {% block content %}
 <nav class="top">
   <a class="small" href="{{ url_for('order.home') }}" data-confirm-home>처음으로</a>
-  <button class="small" id="btn-big" type="button">큰 글씨</button>
 </nav>
 
 <!-- SCR-02 메뉴 목록 -->
@@ -54,8 +53,9 @@
       <!-- USA-03: 장바구니를 거치지 않고 바로 주문 확인으로(5장 SCR-02 ⑤) -->
       <button class="action" id="go-confirm-bar" type="button" disabled>주문하기</button>
     </span>
-    <!-- UI-7: 오른쪽 아래 [말로 주문]. 담은 메뉴는 그대로 두고 SCR-07로(5장 SCR-02) -->
-    <div class="voice-row"><button class="small" type="button" data-voice disabled>말로 주문</button></div>
+    <!-- UI-7: 왼쪽 아래 [큰 글씨], 오른쪽 아래 [말로 주문]. 말로 주문은 담은 메뉴를 그대로 두고 SCR-07로 -->
+    <div class="voice-row"><button class="small" type="button" data-big>큰 글씨</button>
+      <button class="small" type="button" data-voice disabled>말로 주문</button></div>
   </div>
 </section>
 
@@ -80,9 +80,12 @@
   <ul id="cart-lines" class="lines"></ul>
   <p class="total">총 금액 <b id="cart-sum">0</b>원</p>
   <p class="error" id="cart-error" role="alert"></p>
-  <div class="voice-row"><button class="small" type="button" data-voice disabled>말로 주문</button></div>
-  <div class="row"><button class="small" type="button" data-show="scr-02">이전</button>
+  <!-- 5장 SCR-04: [메뉴 더 담기], [전체 삭제](두 번 눌러야 지움), [주문하기] -->
+  <div class="row"><button class="small" type="button" data-show="scr-02">메뉴 더 담기</button>
+    <button class="small" type="button" id="clear-cart" disabled>전체 삭제</button>
     <button class="action" type="button" id="go-confirm">주문하기</button></div>
+  <div class="voice-row"><button class="small" type="button" data-big>큰 글씨</button>
+    <button class="small" type="button" data-voice disabled>말로 주문</button></div>
 </section>
 
 <!-- SCR-05 주문 확인·결제 -->
@@ -102,6 +105,7 @@
     <button type="button" class="action" data-pay="간편결제" disabled>간편결제</button></div>
   <p class="error" id="pay-error" role="alert"></p>
   <div class="row"><button class="small" type="button" data-show="scr-04">이전</button></div>
+  <div class="voice-row"><button class="small" type="button" data-big>큰 글씨</button></div>
 </section>
 
 <!-- SCR-06 주문 완료 -->

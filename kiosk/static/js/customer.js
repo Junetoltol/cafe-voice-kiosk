@@ -88,7 +88,7 @@ function renderCart() {
   const total = S.cart.reduce((s, l) => s + (S.menus[l.menu_id] ? unitPrice(S.menus[l.menu_id], l.option_ids) * l.quantity : 0), 0);
   $("cart-count").textContent = S.cart.reduce((s, l) => s + l.quantity, 0);
   $("cart-total").textContent = $("cart-sum").textContent = won(total);
-  $("go-cart").disabled = S.cart.length === 0;
+  $("go-cart").disabled = $("clear-cart").disabled = S.cart.length === 0;
   $("go-confirm").disabled = $("go-confirm-bar").disabled = S.cart.length === 0;  // FR-C07
   $("cart-lines").innerHTML = S.cart.map((l) => lineHtml(l, true)).join("") || "<li>장바구니가 비어 있습니다.</li>";
 }
@@ -187,6 +187,17 @@ document.addEventListener("click", (e) => {
     if (b.parentElement.dataset.group === "order_type") { setPayEnabled(true); $("pay-error").textContent = ""; }
   } else if (b.hasAttribute("data-confirm-home") && S.cart.length && !confirmHome(e)) e.preventDefault();
 });
+// 5장 SCR-04 [전체 삭제]: [처음으로]처럼 한 번 더 눌러야 지운다
+let clearArmed = false;
+$("clear-cart").onclick = () => {
+  const b = $("clear-cart");
+  if (!clearArmed) {
+    clearArmed = true; b.textContent = "한 번 더 누르면 모두 지워집니다";
+    return setTimeout(() => { clearArmed = false; b.textContent = "전체 삭제"; }, 4000);
+  }
+  clearArmed = false; b.textContent = "전체 삭제";
+  S.cart = []; persist(); renderCart();
+};
 // FR-C11 / UI-7: 장바구니가 있으면 처음으로 가기 전에 한 번 더 누르게 한다(브라우저 대화상자 대신)
 let homeArmed = false;
 function confirmHome(e) {
@@ -202,7 +213,7 @@ $("go-cart").onclick = () => show("scr-04");
 $("go-confirm").onclick = goConfirm;
 $("go-confirm-bar").onclick = goConfirm;
 
-initBigText();
+initBigText(); checkVoice();
 initIdleReset(goHome);
 loadMenu().then(() => { renderCart(); if (S.cart.length && location.hash === "#cart") show("scr-04"); });
-setInterval(loadMenu, 3000);
+setInterval(() => { loadMenu(); checkVoice(); }, 3000);  // 관리자가 음성 주문을 켜고 끄면 3초 안에 반영

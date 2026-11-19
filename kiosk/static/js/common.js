@@ -11,8 +11,10 @@ const won = (n) => Number(n).toLocaleString("ko-KR");
 // FR-C13: 큰 글씨 1.5배. 화면을 옮겨도 유지한다.
 function initBigText() {
   const apply = () => document.body.classList.toggle("big", sessionStorage.getItem("big") === "1");
-  const btn = document.getElementById("btn-big");
-  if (btn) btn.onclick = () => { sessionStorage.setItem("big", sessionStorage.getItem("big") === "1" ? "0" : "1"); apply(); };
+  // 화면마다 [큰 글씨]가 여러 개일 수 있다(고객 화면은 data-big, 기존 화면은 id="btn-big")
+  document.querySelectorAll("#btn-big, [data-big]").forEach((btn) => {
+    btn.onclick = () => { sessionStorage.setItem("big", sessionStorage.getItem("big") === "1" ? "0" : "1"); apply(); };
+  });
   apply();
 }
 

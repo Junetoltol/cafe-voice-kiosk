@@ -64,8 +64,18 @@ class MenuScreen(Base):
         for method in ("카드", "간편결제"):
             self.assertRegex(html, rf'data-pay="{method}" disabled')
 
-    def test_TC_FR_C13_menu_has_big_text_button(self):
-        self.assertIn('id="btn-big"', self.page("/menu"))
+    def test_TC_FR_C13_big_text_bottom_left_on_scr_02_04_05(self):
+        html = self.page("/menu")
+        self.assertNotIn('id="btn-big"', html)  # 오른쪽 위는 쓰지 않는다(처음 화면 관리자 영역과 겹침)
+        for screen in ("scr-02", "scr-04", "scr-05"):
+            part = re.search(rf'<section id="{screen}".*?(?=<!-- SCR-)', html, re.S).group(0)  # 다음 화면 주석까지
+            self.assertRegex(part, r'<div class="voice-row"><button[^>]*data-big>큰 글씨</button>')
+
+    def test_TC_FR_C08_cart_has_more_and_clear_buttons(self):
+        part = re.search(r'<section id="scr-04".*?</section>', self.page("/menu"), re.S).group(0)
+        self.assertIn('data-show="scr-02">메뉴 더 담기</button>', part)
+        self.assertIn('id="clear-cart" disabled>전체 삭제</button>', part)
+        self.assertNotIn(">이전</button>", part)
 
     def test_TC_FR_C02_sold_out_menu_is_marked(self):
         with closing(sqlite3.connect(self.database)) as c:

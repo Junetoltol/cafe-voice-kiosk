@@ -55,7 +55,7 @@ h2 { font-size: 1.15em; }
 .category .grid { grid-template-columns: repeat(3, 1fr); }  /* 5장 SCR-02: 3열 × 3줄 */
 .menu-card[hidden] { display: none; }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 16px; }
-.voice-row { display: flex; justify-content: flex-end; padding-bottom: 8px; }
+.voice-row { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }  /* UI-7: 왼쪽 [큰 글씨], 오른쪽 [말로 주문] */
 .cart-bar .voice-row { flex-basis: 100%; padding-bottom: 0; }
 .menu-card {
   min-height: 160px;
@@ -72,7 +72,7 @@ h2 { font-size: 1.15em; }
 .menu-card { display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; }
 .menu-card img { width: 160px; height: 160px; object-fit: contain; pointer-events: none; }
 .menu-card .label { font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }  /* 띄어쓰기에서 줄바꿈 */
-.pager .small:disabled, .voice-row .small:disabled { border-color: #d9d1c8; background: #ece6df; color: #6b5e54; }  /* 누를 수 없음을 표시 */
+.pager .small:disabled, .voice-row .small:disabled, #clear-cart:disabled { border-color: #d9d1c8; background: #ece6df; color: #6b5e54; }  /* 누를 수 없음을 표시 */
 body.big .menu-card img { width: 112px; height: 112px; }  /* 큰 글씨에서도 3줄이 한 화면에 들어오게 */
 .cart-bar {
   position: sticky; bottom: 0; flex-wrap: wrap; display: flex; justify-content: space-between; align-items: center;
