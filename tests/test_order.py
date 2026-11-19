@@ -205,7 +205,32 @@ class AdminTests(Base):
         with closing(sqlite3.connect(self.database)) as c:
             self.assertNotIn("000000", str(c.execute("SELECT * FROM setting").fetchall()))
 
+    def test_TC_FR_A11_change_pin_requires_login(self):
+        r = self.client.post("/api/admin/pin", json={
+            "current_pin": "000000", "new_pin": "111111", "new_pin_confirm": "111111"})
+        self.assertEqual(r.status_code, 401)
 
+    def test_TC_FR_A11_wrong_current_pin_rejected(self):
+        self.client.post("/admin/login", json={"pin": "000000"})
+        r = self.client.post("/api/admin/pin", json={
+            "current_pin": "999999", "new_pin": "111111", "new_pin_confirm": "111111"})
+        self.assertEqual(r.status_code, 401)
+
+    def test_TC_FR_A11_mismatched_new_pin_rejected(self):
+        self.client.post("/admin/login", json={"pin": "000000"})
+        r = self.client.post("/api/admin/pin", json={
+            "current_pin": "000000", "new_pin": "111111", "new_pin_confirm": "222222"})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("다릅니다", r.json["error"])
+
+    def test_TC_FR_A11_change_pin_success_and_old_pin_rejected(self):
+        self.client.post("/admin/login", json={"pin": "000000"})
+        r = self.client.post("/api/admin/pin", json={
+            "current_pin": "000000", "new_pin": "111111", "new_pin_confirm": "111111"})
+        self.assertEqual(r.status_code, 200)
+        self.client.post("/admin/logout")
+        self.assertEqual(self.client.post("/admin/login", json={"pin": "000000"}).status_code, 401)
+        self.assertEqual(self.client.post("/admin/login", json={"pin": "111111"}).status_code, 200)
 
 class MenuPhotoTests(unittest.TestCase):
     """FR-A05, DC-07: 메뉴 그림 주소. 없으면 기본 이미지, 시연 그림은 /static, 올린 사진은 /menu-photos/."""

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block screen %}SCR-14{% endblock %}
+{% block title %}관리자 설정{% endblock %}
+{% block content %}
+<nav class="top"><h1>관리자 설정</h1><button class="small" id="logout" type="button">로그아웃</button></nav>
+
+<section>
+  <h2>PIN 바꾸기</h2>
+  <form id="pin-form">
+    <label for="current_pin">지금 PIN</label>
+    <input id="current_pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off">
+    <label for="new_pin">새 PIN (숫자 6자리)</label>
+    <input id="new_pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off">
+    <label for="new_pin_confirm">새 PIN 확인</label>
+    <input id="new_pin_confirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off">
+    <button class="action" type="submit">PIN 바꾸기</button>
+  </form>
+  <p id="pin-msg" role="alert"></p>
+</section>
+
+<a class="small" href="{{ url_for('admin.soldout') }}">품절 관리로</a>
+
+<script>
+document.getElementById("pin-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = {
+    current_pin: document.getElementById("current_pin").value,
+    new_pin: document.getElementById("new_pin").value,
+    new_pin_confirm: document.getElementById("new_pin_confirm").value,
+  };
+  const res = await fetch("/api/admin/pin", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body) });
+  const d = await res.json();
+  document.getElementById("pin-msg").textContent = res.ok ? "PIN을 바꿨습니다." : d.error;
+  document.getElementById("pin-form").reset();
+};
+document.getElementById("logout").onclick = async () => {
+  location.href = (await (await fetch("/admin/logout", { method: "POST" })).json()).next;
+};
+</script>
+{% endblock %}

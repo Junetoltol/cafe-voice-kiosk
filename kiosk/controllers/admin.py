@@ -57,3 +57,30 @@ def set_soldout(menu_id):  # FR-A06
     if not current_app.extensions["menu_service"].set_sold_out(menu_id, flag):
         return jsonify({"error": "메뉴를 찾을 수 없습니다."}), 404
     return jsonify({"ok": True})
+
+
+
+@blueprint.get("/admin/settings")
+@login_required
+def settings_screen():  # SCR-14
+    return render_template("admin_settings.html")
+
+
+@blueprint.post("/api/admin/pin")
+@login_required
+def update_pin():  # FR-A11
+    body = request.get_json(silent=True) or {}
+    current = body.get("current_pin", "")
+    new1 = body.get("new_pin", "")
+    new2 = body.get("new_pin_confirm", "")
+    auth = current_app.extensions["admin_auth"]
+    ok, message = auth.login(current)
+    if not ok:
+        return jsonify({"error": message}), 401
+    if new1 != new2:
+        return jsonify({"error": "새 PIN이 서로 다릅니다."}), 400
+    try:
+        auth.change_pin(new1)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"ok": True})
