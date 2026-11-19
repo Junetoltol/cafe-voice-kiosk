@@ -63,6 +63,10 @@ h2 { font-size: 1.15em; }
   text-align: left;
 }
 .menu-card:disabled { opacity: .5; }
+/* B: 메뉴 카드 그림(SCR-02). 그림 위, 이름과 가격 아래 */
+.menu-card { display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; }
+.menu-card img { width: 160px; height: 160px; object-fit: contain; pointer-events: none; }
+.menu-card .label { font-weight: 700; overflow-wrap: anywhere; }
 .cart-bar {
   position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center;
   gap: 16px; padding: 16px 0; background: #faf7f2; border-top: 2px solid #ddd6ce;

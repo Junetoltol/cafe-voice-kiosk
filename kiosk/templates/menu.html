@@ -23,6 +23,9 @@
     <div class="grid">
     {% for item in category['items'] %}
       <button class="menu-card" type="button" data-id="{{ item.id }}" {% if item.is_sold_out %}disabled{% endif %}>
+        {# 메뉴 그림: 서버가 정한 photo_url, 못 불러오면 기본 이미지(README 메뉴 그림 규칙, DC-07) #}
+        <img src="{{ item.photo_url }}" alt="" width="160" height="160" draggable="false"
+          onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/menu/default.svg') }}'">
         <span class="label">{{ item.name }} · {{ "{:,}".format(item.price) }}원{% if item.is_sold_out %} · 품절{% endif %}</span>
       </button>
     {% else %}
