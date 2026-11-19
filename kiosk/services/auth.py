@@ -18,15 +18,27 @@ class AdminAuth:
         if not repository.get_setting("admin_pin_hash"):
             self.change_pin(cfg.DEFAULT_PIN)
 
-    def change_pin(self, pin):
-        if not (pin.isdigit() and len(pin) == 6):
+    @staticmethod
+    def check_format(pin):
+        """FR-A11: 새 PIN 형식. 틀리면 화면에 보여 줄 문구로 ValueError."""
+        if not (isinstance(pin, str) and pin.isdigit() and len(pin) == 6):
             raise ValueError("PIN은 숫자 6자리여야 합니다.")
+
+    def change_pin(self, pin):
+        self.check_format(pin)
         salt = os.urandom(16)
         self.repository.set_setting("admin_pin_salt", salt.hex())
         self.repository.set_setting("admin_pin_hash", _hash(pin, salt))
 
     def login(self, pin):
-        """반환: (성공 여부, 안내 문구)."""
+        """반환: (성공 여부, 안내 문구). 성공하면 감사 기록에 '관리자 로그인'을 남긴다."""
+        ok, message = self.verify(pin)
+        if ok:
+            self.repository.add_admin_log(self.clock().isoformat(timespec="seconds"), "관리자 로그인")
+        return ok, message
+
+    def verify(self, pin):
+        """PIN만 확인한다(PIN 변경 때 현재 PIN 확인용). 틀린 횟수·5분 잠금은 로그인과 같이 센다."""
         r, now = self.repository, self.clock()
         locked = r.get_setting("admin_pin_locked_until")
         if locked and now < datetime.fromisoformat(locked):
@@ -35,7 +47,6 @@ class AdminAuth:
         if hmac.compare_digest(_hash(str(pin), salt), r.get_setting("admin_pin_hash")):
             r.set_setting("admin_pin_fail_count", 0)
             r.set_setting("admin_pin_locked_until", "")
-            r.add_admin_log(now.isoformat(timespec="seconds"), "관리자 로그인")
             return True, ""
         fails = int(r.get_setting("admin_pin_fail_count") or 0) + 1
         if fails >= cfg.PIN_MAX_FAILURES:
