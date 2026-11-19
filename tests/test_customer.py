@@ -64,8 +64,18 @@ class MenuScreen(Base):
         for method in ("카드", "간편결제"):
             self.assertRegex(html, rf'data-pay="{method}" disabled')
 
-    def test_TC_FR_C13_menu_has_big_text_button(self):
-        self.assertIn('id="btn-big"', self.page("/menu"))
+    def test_TC_FR_C13_big_text_bottom_left_on_scr_02_04_05(self):
+        html = self.page("/menu")
+        self.assertNotIn('id="btn-big"', html)  # 오른쪽 위는 쓰지 않는다(처음 화면 관리자 영역과 겹침)
+        for screen in ("scr-02", "scr-04", "scr-05"):
+            part = re.search(rf'<section id="{screen}".*?(?=<!-- SCR-)', html, re.S).group(0)  # 다음 화면 주석까지
+            self.assertRegex(part, r'<div class="voice-row"><button[^>]*data-big>큰 글씨</button>')
+
+    def test_TC_FR_C08_cart_has_more_and_clear_buttons(self):
+        part = re.search(r'<section id="scr-04".*?</section>', self.page("/menu"), re.S).group(0)
+        self.assertIn('data-show="scr-02">메뉴 더 담기</button>', part)
+        self.assertIn('id="clear-cart" disabled>전체 삭제</button>', part)
+        self.assertNotIn(">이전</button>", part)
 
     def test_TC_FR_C02_sold_out_menu_is_marked(self):
         with closing(sqlite3.connect(self.database)) as c:
@@ -89,6 +99,31 @@ class MenuScreen(Base):
         self.assertEqual(img(1), "/static/img/menu/coffee.svg")
         self.assertEqual(img(2), "/menu-photos/6.png")
         self.assertEqual(img(3), "/static/img/menu/default.svg")
+
+
+    def test_TC_FR_C02_nine_menus_per_page_with_page_buttons(self):
+        with closing(sqlite3.connect(self.database)) as c:
+            c.executemany("INSERT INTO menu (category_id, name, price, sort_order) VALUES (1, ?, 3000, ?)",
+                          [(f"추가메뉴{i}", 10 + i) for i in range(8)])  # 커피 3개 + 8개 = 11개
+            c.commit()
+        html = self.page("/menu")
+        coffee = re.search(r'<section class="category" id="cat-1".*?</section>', html, re.S).group(0)
+        self.assertIn('data-pages="2"', coffee)
+        cards = re.findall(r'<button class="menu-card"[^>]*>', coffee)
+        self.assertEqual(len(cards), 11)
+        self.assertEqual(sum("hidden" in c for c in cards), 2)  # 10번째부터 다음 쪽
+        self.assertIn(">앞 메뉴</button>", coffee)
+        self.assertIn(">다음 메뉴</button>", coffee)
+        drinks = re.search(r'<section class="category" id="cat-2".*?</section>', html, re.S).group(0)
+        self.assertNotIn("다음 메뉴", drinks)  # 9개 이하면 쪽 버튼 없음
+
+    def test_TC_FR_C11_voice_button_on_menu_and_cart(self):
+        html = self.page("/menu")
+        self.assertEqual(len(re.findall(r"<button[^>]*data-voice[^>]*>말로 주문</button>", html)), 2)
+
+    def test_TC_DC_07_photo_keeps_server_url_for_refresh(self):
+        html = self.page("/menu")
+        self.assertRegex(html, r'<img src="([^"]+)" data-url="\1"')
 
 
 class TouchScreen(Base):
