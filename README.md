@@ -112,7 +112,7 @@ PR #1·#2에서 핵심 흐름(터치 주문, 음성 매칭, 직원 화면, PIN·
 
 | 파트 | 담당 | 계획서 WBS 작업(M/M) | 주 화면 | 내 테스트 파일 |
 |---|---|---|---|---|
-| A. 백엔드 코어·통합 | 최은준 | M 데이터 관리(0.35), S 통합·테스트(0.10) | — (서버, DB, 운영) | `tests/test_order.py`, `tests/test_kiosk.py`, `tests/test_operations.py`, `tests/fixtures/` |
+| A. 백엔드 코어·통합 | 최은준 | M 데이터 관리(0.35), S 통합·테스트(0.10) | — (서버, DB, 운영) | `tests/test_order.py`, `tests/test_kiosk.py`, `tests/test_operations.py`, `tests/test_menu_admin.py`, `tests/fixtures/` |
 | B. 고객 화면 | 윤지호 | N 고객 주문 화면(0.40) | SCR-01~06 | `tests/test_customer.py` |
 | C. 직원·관리자 화면 | 변영빈 | O 주문 처리(0.20), U 발표(0.10) | SCR-09~14 | `tests/test_admin.py` |
 | D. 음성 주문·테스트 | 유승열 | P·Q·R 음성(0.55), T 테스트 보고(0.05) | SCR-07~08 | `tests/test_voice.py` |
@@ -125,6 +125,7 @@ PR #1·#2에서 핵심 흐름(터치 주문, 음성 매칭, 직원 화면, PIN·
 - [x] SS-6: 영업 종료 백업(DB-07), 오류 로그 30일 보관(MNT-02), 고객 오류 안내(REL-03) → `services/operations.py`
 - [x] 실행기·자동 재시작(AVL-01~02) → `kiosk/launcher.py`, Windows 시작 프로그램 등록 → `scripts/windows/`
 - [ ] 대상 PC(Windows)에서 자동 실행·재시작 실제 확인(11/24 통합 때)
+- [x] SCR-11용 메뉴·카테고리·옵션·별칭 저장 함수, 메뉴 사진 저장(`services/menu_photos.py`), 업로드 크기 제한 → 아래 "관리자 메뉴 관리 함수"
 - [ ] B·C·D가 요청한 repository 메서드 추가(요청은 이슈나 단톡방으로)
 - [ ] 보고서 통합, 단위 테스트 결과표 정리, PDF 제출
 
@@ -159,7 +160,34 @@ PR #1·#2에서 핵심 흐름(터치 주문, 음성 매칭, 직원 화면, PIN·
 | `6.png`처럼 파일 이름만 | `/menu-photos/6.png` | 관리자가 올린 사진. `instance/menu_photos/`에 저장(SCR-11, C) |
 
 - B: SCR-02 카드의 `<img>`는 `item.photo_url`(서버 렌더링) 또는 `/api/menu`의 `photo_url`을 씁니다.
-- C: 사진을 올리면 파일을 `current_app.extensions["menu_photo_dir"]`에 저장하고 `photo_path`에는 **파일 이름만** 넣습니다.
+- C: 사진은 `menu_photos.save()`로 저장하고(아래 표), `photo_path`에는 돌려받은 **파일 이름만** 넣습니다. 바꾼 뒤 예전 사진은 `remove()`로 지웁니다.
+
+### 관리자 메뉴 관리 함수 (SCR-11, A가 제공)
+
+C는 아래 함수를 `services/menu.py`에서 불러 쓰고, **입력 검증(FR-A05)과 감사 기록(`add_admin_log("가격 변경", ...)`)은 서비스에서** 합니다. SQL을 새로 쓰지 않아도 됩니다.
+
+| 하는 일 | 함수 (`svc("repository")`) | 참고 |
+|---|---|---|
+| 메뉴 목록(판매 중지 포함) / 하나 | `list_all_menu()` / `get_menu(id)` | 고객 화면은 기존 `list_active_menu()` |
+| 메뉴 추가 | `add_menu(category_id, name, price, description=None, photo_path=None, sort_order=0)` → 새 id | 이름 중복이면 `DuplicateName` |
+| 메뉴 수정 | `update_menu(id, price=.., name=.., photo_path=.., is_active=0, ...)` → **바꾸기 전 행**(없으면 `None`) | 가격 변경 기록·옛 사진 삭제에 이전 값 사용 |
+| 메뉴 삭제 | `delete_menu(id)` | 주문된 적 있으면 `InUse` → `update_menu(id, is_active=0)`(판매 중지, DB-03) |
+| 음성 별칭 | `set_voice_aliases(menu_id, ["아아", ...])` | 통째로 교체, 빈 값·중복 제거 |
+| 카테고리 | `add_category(name, sort_order)`, `update_category(id, ...)`, `delete_category(id)` | 메뉴가 남아 있으면 `InUse` |
+| 옵션 그룹 | `add_option_group(menu_id, name, is_required, max_select)`, `update_option_group`, `delete_option_group` | 주문된 옵션이 있으면 `InUse` |
+| 옵션 | `add_option_item(group_id, name, extra_price, is_default)`, `update_option_item(id, is_sold_out=1, ...)`, `delete_option_item` | 주문된 옵션은 품절로 |
+| 사진 저장 | `svc("menu_photos").save(menu_id, request.files["photo"])` → 파일 이름 | png·jpg·webp만, 5MB 이하, 아니면 `InvalidPhoto`(문구 그대로 화면에) |
+| 사진 삭제 | `svc("menu_photos").remove(이전 photo_path)` | `/static/` 그림·빈 값은 무시 |
+
+- 예외는 `kiosk.repository.kiosk`의 `DuplicateName`, `InUse`, `ValueError`(없는 카테고리 등)와 `kiosk.services.menu_photos`의 `InvalidPhoto`입니다. 모두 화면에 보여 줄 한국어 문구를 담고 있습니다.
+- 사진 파일 이름은 서버가 `menu<id>-<시각>.png`로 새로 짓습니다. 사진 주소는 5분 캐시되므로 같은 이름으로 덮어쓰면 고객 화면에 옛 사진이 남습니다.
+- 요청 하나는 10MB까지입니다(`MAX_CONTENT_LENGTH`, 넘으면 413). 사진 업로드 폼은 `enctype="multipart/form-data"`로 보냅니다.
+- 예: 사진 바꾸기(서비스 안)
+  ```python
+  name = photos.save(menu_id, upload)                      # InvalidPhoto면 그대로 안내
+  before = repository.update_menu(menu_id, photo_path=name)
+  photos.remove(name if before is None else before["photo_path"])  # 없는 메뉴면 새 파일, 아니면 옛 파일 삭제
+  ```
 
 ### 파일 담당표
 
@@ -167,7 +195,7 @@ PR #1·#2에서 핵심 흐름(터치 주문, 음성 매칭, 직원 화면, PIN·
 
 | 담당 | 파일 |
 |---|---|
-| A 최은준 | `kiosk/__init__.py`, `kiosk/__main__.py`, `kiosk/repository/kiosk.py`, `kiosk/repository/schema.sql`, `kiosk/services/order.py`, `payment.py`, `notification.py`, `operations.py`, `kiosk/domain/order.py`, `kiosk/domain/settings.py`, `kiosk/controllers/order.py`, `kiosk/launcher.py`, `scripts/windows/`, `requirements*.txt`, `.github/`, `.gitattributes`, `tests/test_order.py`, `tests/test_kiosk.py`, `tests/test_operations.py`, `tests/fixtures/` |
+| A 최은준 | `kiosk/__init__.py`, `kiosk/__main__.py`, `kiosk/repository/kiosk.py`, `kiosk/repository/schema.sql`, `kiosk/services/order.py`, `payment.py`, `notification.py`, `operations.py`, `menu_photos.py`, `kiosk/domain/order.py`, `kiosk/domain/settings.py`, `kiosk/controllers/order.py`, `kiosk/launcher.py`, `scripts/windows/`, `requirements*.txt`, `.github/`, `.gitattributes`, `tests/test_order.py`, `tests/test_kiosk.py`, `tests/test_operations.py`, `tests/test_menu_admin.py`, `tests/fixtures/` |
 | B 윤지호 | `kiosk/templates/base.html`, `screen.html`, `home.html`, `menu.html`, `kiosk/static/js/customer.js`, `common.js`, `kiosk/static/css/kiosk.css`, `kiosk/repository/demo_seed.sql`(메뉴 데이터만) |
 | C 변영빈 | `kiosk/templates/staff.html`, `admin_*.html`, `kiosk/static/js/staff.js`, `kiosk/controllers/admin.py`, `kiosk/services/auth.py`, `kiosk/services/menu.py`, `kiosk/domain/menu.py` |
 | D 유승열 | `kiosk/templates/voice.html`, `kiosk/static/js/voice.js`, `kiosk/controllers/voice.py`, `kiosk/services/voice_match.py`, `kiosk/workers/voice.py` |

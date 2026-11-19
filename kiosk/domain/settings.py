@@ -16,3 +16,5 @@ ADMIN_IDLE_SECONDS = 300  # 5분 무입력 로그아웃
 LOG_RETENTION_DAYS = 30      # MNT-02 오류 로그 보관
 BACKUP_RETENTION_DAYS = 365  # DB-06 주문 데이터 1년 보관
 MENU_PHOTO_FOLDER = "menu_photos"  # FR-A05 메뉴 사진 저장 폴더(데이터 폴더 안). 없으면 기본 이미지(DC-07)
+MAX_REQUEST_BYTES = 10 * 1024 * 1024    # 요청 하나 최대 10MB(넘으면 413). 음성 WAV는 16kHz라 1분에 약 2MB
+MENU_PHOTO_MAX_BYTES = 5 * 1024 * 1024  # 메뉴 사진 한 장 최대 5MB(FR-A05)
