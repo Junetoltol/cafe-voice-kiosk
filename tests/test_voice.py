@@ -41,6 +41,37 @@ class DemoVoiceTests(unittest.TestCase):
         )
         self.assertEqual(items[0]["notes"], [])
 
+    def test_TC_FR_V05_quantity_after_size_and_cart_quote(self):
+        items = self.candidates("아이스 아메리카노 L 두 잔이랑 모닝빵 하나")
+        self.assertEqual(self.selections(items), [
+            ("아메리카노", 2, ["ICE", "L"]),
+            ("에그마요모닝빵", 1, []),
+        ])
+        quote = self.client.post("/api/cart/quote", json={"cart": items})
+        self.assertEqual(quote.status_code, 200)
+        self.assertEqual(quote.json["total"], 8500)
+        self.assertEqual([line["quantity"] for line in quote.json["lines"]], [2, 1])
+
+    def test_TC_FR_V05_quantity_before_and_after_options(self):
+        for text, expected in (
+            ("아이스 아메리카노 두 잔이랑 모닝빵 하나",
+             [("아메리카노", 2, ["ICE", "S"]), ("에그마요모닝빵", 1, [])]),
+            ("아메리카노 라지 2잔", [("아메리카노", 2, ["HOT", "L"])]),
+            ("아메리카노 큰 거 두 잔", [("아메리카노", 2, ["HOT", "L"])]),
+            ("아메리카노 L 아이스로 두 잔", [("아메리카노", 2, ["ICE", "L"])]),
+            ("에이드 레몬으로 세 잔", [("수제청에이드", 3, ["레몬"])]),
+            ("아메리카노 L 그리고 모닝빵 두 개",
+             [("아메리카노", 1, ["HOT", "L"]), ("에그마요모닝빵", 2, [])]),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.selections(self.candidates(text)), expected)
+
+    def test_TC_FR_V05_quantity_after_option_upper_boundary(self):
+        for spoken, expected in ((8, 8), (9, 9), (10, 9)):
+            with self.subTest(spoken=spoken):
+                items = self.candidates(f"아메리카노 L {spoken}잔")
+                self.assertEqual(self.selections(items), [("아메리카노", expected, ["HOT", "L"])])
+
     def test_TC_FR_V05_size_forms_and_latin_letter_boundaries(self):
         for text, size in (
             ("아메리카노 큰 거", "L"),

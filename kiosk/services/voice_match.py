@@ -34,6 +34,27 @@ def _mentions(option, text):
     return any(_compact(word) in compact for word in words)
 
 
+def _quantity_after_options(after, menu):
+    """현재 메뉴의 옵션 표현을 건너뛰고 수량을 찾는다."""
+    words = set()
+    for group in menu.children:
+        for option in group.children:
+            words.add(_compact(option.name))
+            words.update(_compact(word) for word in OPTION_WORDS.get(option.name, ()))
+    option_pattern = "|".join(re.escape(word) for word in sorted(words, key=len, reverse=True))
+    remaining = ORDER_JOIN.split(after, maxsplit=1)[0]
+    quantity = QTY_RE.match(remaining)
+    if option_pattern:
+        option_prefix = re.compile(rf"^(?:{option_pattern})(?:으로|로)?", re.IGNORECASE)
+        while quantity is None:
+            option = option_prefix.match(remaining)
+            if option is None:
+                break
+            remaining = remaining[option.end():]
+            quantity = QTY_RE.match(remaining)
+    return quantity
+
+
 def _fuzzy_alias(text, aliases, cutoff):
     """정확히 맞는 별칭이 없을 때 띄어쓰기 단위로 비슷한 별칭을 찾는다."""
     found = []
@@ -78,7 +99,11 @@ def match(text, menu_items, cutoff=0.8):
         next_start = next_hit[0] if next_hit else len(compact)
         after = compact[end:next_start]
         q = QTY_RE.match(after)
-        quantity = (int(q.group(1)) if q.group(1).isdigit() else KOREAN_NUM[q.group(1)]) if q else 1
+        quantity_match = q or _quantity_after_options(after, menu)
+        quantity = 1
+        if quantity_match:
+            spoken = quantity_match.group(1)
+            quantity = int(spoken) if spoken.isdigit() else KOREAN_NUM[spoken]
         option_start = end + (q.end() if q else 0)
         gap = text[positions[option_start - 1] + 1:positions[next_start]]
         suffix, next_prefix = gap, ""
