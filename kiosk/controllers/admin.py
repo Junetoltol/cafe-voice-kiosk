@@ -6,6 +6,10 @@ from flask import Blueprint, current_app, jsonify, redirect, render_template, re
 
 from kiosk.domain.settings import ADMIN_IDLE_SECONDS
 
+from kiosk.repository.kiosk import DuplicateName, InUse
+from kiosk.services import admin_menu
+from kiosk.services.menu_photos import InvalidPhoto
+
 blueprint = Blueprint("admin", __name__)
 
 
@@ -83,3 +87,198 @@ def update_pin():  # FR-A11
         return jsonify({"error": message}), 400
     auth.change_pin(new1)
     return jsonify({"ok": True})
+
+
+
+# ---------- SCR-11: 메뉴 관리 ----------
+@blueprint.get("/admin/menu")
+@login_required
+def menu_screen():
+    return render_template("admin_menu.html")
+
+
+@blueprint.get("/api/admin/menu")
+@login_required
+def menu_list():
+    return jsonify({"categories": admin_menu.list_category(), "menu": admin_menu.list_menu()})
+
+
+@blueprint.post("/api/admin/menu")
+@login_required
+def menu_create():
+    f = request.form
+    try:
+        menu_id = admin_menu.add_menu(
+            f.get("category_id", type=int), f.get("name", ""), f.get("price", ""),
+            description=f.get("description") or None, photo=request.files.get("photo"))
+    except (ValueError, DuplicateName, InvalidPhoto) as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"ok": True, "id": menu_id})
+
+
+@blueprint.post("/api/admin/menu/<int:menu_id>")
+@login_required
+def menu_update(menu_id):
+    f = request.form
+    fields = {}
+    if "category_id" in f: fields["category_id"] = f.get("category_id", type=int)
+    if "name" in f: fields["name"] = f.get("name")
+    if "description" in f: fields["description"] = f.get("description") or None
+    if "price" in f: fields["price"] = f.get("price")
+    if "is_active" in f: fields["is_active"] = 1 if f.get("is_active") in ("1", "true", "on") else 0
+    if "sort_order" in f: fields["sort_order"] = f.get("sort_order", type=int)
+    try:
+        before = admin_menu.update_menu(menu_id, photo=request.files.get("photo"), **fields)
+    except (ValueError, DuplicateName, InvalidPhoto) as e:
+        return jsonify({"error": str(e)}), 400
+    if before is None:
+        return jsonify({"error": "메뉴를 찾을 수 없습니다."}), 404
+    return jsonify({"ok": True})
+
+
+@blueprint.post("/api/admin/menu/<int:menu_id>/delete")
+@login_required
+def menu_delete(menu_id):
+    try:
+        ok = admin_menu.delete_menu(menu_id)
+    except InUse as e:
+        return jsonify({"error": str(e)}), 409
+    if not ok:
+        return jsonify({"error": "메뉴를 찾을 수 없습니다."}), 404
+    return jsonify({"ok": True})
+
+
+# ---------- 카테고리 ----------
+@blueprint.post("/api/admin/category")
+@login_required
+def category_create():
+    try:
+        new_id = admin_menu.add_category(request.form.get("name", ""),
+                                          request.form.get("sort_order", 0, type=int))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"ok": True, "id": new_id})
+
+
+@blueprint.post("/api/admin/category/<int:category_id>")
+@login_required
+def category_update(category_id):
+    fields = {}
+    if "name" in request.form: fields["name"] = request.form.get("name")
+    if "sort_order" in request.form: fields["sort_order"] = request.form.get("sort_order", type=int)
+    try:
+        before = admin_menu.update_category(category_id, **fields)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    if before is None:
+        return jsonify({"error": "카테고리를 찾을 수 없습니다."}), 404
+    return jsonify({"ok": True})
+
+
+@blueprint.post("/api/admin/category/<int:category_id>/delete")
+@login_required
+def category_delete(category_id):
+    try:
+        deleted = admin_menu.delete_category(category_id)
+    except InUse as e:
+        return jsonify({"error": str(e)}), 409
+    if not deleted:
+        return jsonify({"error": "카테고리를 찾을 수 없습니다."}), 404
+    return jsonify({"ok": True})
+
+
+# ---------- 옵션 그룹 ----------
+@blueprint.post("/api/admin/menu/<int:menu_id>/option-group")
+@login_required
+def option_group_create(menu_id):
+    f = request.form
+    try:
+        new_id = admin_menu.add_option_group(
+            menu_id, f.get("name", ""),
+            is_required=f.get("is_required") in ("1", "true", "on"),
+            max_select=f.get("max_select", 1, type=int))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"ok": True, "id": new_id})
+
+
+@blueprint.post("/api/admin/option-group/<int:group_id>")
+@login_required
+def option_group_update(group_id):
+    f = request.form
+    fields = {}
+    if "name" in f: fields["name"] = f.get("name")
+    if "is_required" in f: fields["is_required"] = 1 if f.get("is_required") in ("1", "true", "on") else 0
+    if "max_select" in f: fields["max_select"] = f.get("max_select", type=int)
+    try:
+        before = admin_menu.update_option_group(group_id, **fields)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    if before is None:
+        return jsonify({"error": "옵션 그룹을 찾을 수 없습니다."}), 404
+    return jsonify({"ok": True})
+
+
+@blueprint.post("/api/admin/option-group/<int:group_id>/delete")
+@login_required
+def option_group_delete(group_id):
+    try:
+        deleted = admin_menu.delete_option_group(group_id)
+    except InUse as e:
+        return jsonify({"error": str(e)}), 409
+    if not deleted:
+        return jsonify({"error": "옵션 그룹을 찾을 수 없습니다."}), 404
+    return jsonify({"ok": True})
+
+
+# ---------- 옵션 ----------
+@blueprint.post("/api/admin/option-group/<int:group_id>/option-item")
+@login_required
+def option_item_create(group_id):
+    f = request.form
+    try:
+        new_id = admin_menu.add_option_item(
+            group_id, f.get("name", ""), extra_price=f.get("extra_price", 0, type=int),
+            is_default=f.get("is_default") in ("1", "true", "on"))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"ok": True, "id": new_id})
+
+
+@blueprint.post("/api/admin/option-item/<int:item_id>")
+@login_required
+def option_item_update(item_id):
+    f = request.form
+    fields = {}
+    if "name" in f: fields["name"] = f.get("name")
+    if "extra_price" in f: fields["extra_price"] = f.get("extra_price", type=int)
+    if "is_default" in f: fields["is_default"] = 1 if f.get("is_default") in ("1", "true", "on") else 0
+    if "is_sold_out" in f: fields["is_sold_out"] = 1 if f.get("is_sold_out") in ("1", "true", "on") else 0
+    try:
+        before = admin_menu.update_option_item(item_id, **fields)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    if before is None:
+        return jsonify({"error": "옵션을 찾을 수 없습니다."}), 404
+    return jsonify({"ok": True})
+
+
+@blueprint.post("/api/admin/option-item/<int:item_id>/delete")
+@login_required
+def option_item_delete(item_id):
+    try:
+        deleted = admin_menu.delete_option_item(item_id)
+    except InUse as e:
+        return jsonify({"error": str(e)}), 409
+    if not deleted:
+        return jsonify({"error": "옵션을 찾을 수 없습니다."}), 404
+    return jsonify({"ok": True})
+
+
+# ---------- 음성 별칭 ----------
+@blueprint.post("/api/admin/menu/<int:menu_id>/voice-aliases")
+@login_required
+def voice_aliases_update(menu_id):
+    aliases = (request.get_json(silent=True) or {}).get("aliases", [])
+    cleaned = admin_menu.set_voice_aliases(menu_id, aliases)
+    return jsonify({"ok": True, "aliases": cleaned})

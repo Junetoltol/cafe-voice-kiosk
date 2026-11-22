@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block screen %}SCR-11{% endblock %}
+{% block title %}메뉴 관리{% endblock %}
+{% block content %}
+<nav class="top">
+  <h1>메뉴 관리</h1>
+  <a class="small" href="{{ url_for('admin.soldout') }}">품절 관리</a>
+  <a class="small" href="{{ url_for('admin.settings_screen') }}">설정</a>
+  <button class="small" id="logout" type="button">로그아웃</button>
+</nav>
+
+<section>
+  <h2>카테고리</h2>
+  <ul id="category-list"></ul>
+  <form id="category-form">
+    <input id="category-name" placeholder="새 카테고리 이름" required>
+    <button class="action" type="submit">카테고리 추가</button>
+  </form>
+</section>
+
+<section>
+  <h2>메뉴</h2>
+  <table>
+    <thead><tr><th>사진</th><th>카테고리</th><th>이름</th><th>가격</th><th>상태</th><th></th></tr></thead>
+    <tbody id="menu-rows"></tbody>
+  </table>
+  <p class="error" id="menu-msg" role="alert"></p>
+</section>
+
+<section>
+  <h2>메뉴 추가</h2>
+  <form id="menu-form" enctype="multipart/form-data">
+    <label for="m-category">카테고리</label>
+    <select id="m-category" required></select>
+    <label for="m-name">이름</label>
+    <input id="m-name" required>
+    <label for="m-price">가격</label>
+    <input id="m-price" type="number" min="1" required>
+    <label for="m-description">설명</label>
+    <input id="m-description">
+    <label for="m-photo">사진(선택, png·jpg·webp, 5MB 이하)</label>
+    <input id="m-photo" type="file" accept="image/png,image/jpeg,image/webp">
+    <button class="action" type="submit">메뉴 추가</button>
+  </form>
+</section>
+
+<section id="edit-section" hidden>
+  <h2>메뉴 편집: <span id="edit-name"></span></h2>
+  <form id="edit-form" enctype="multipart/form-data">
+    <input type="hidden" id="e-id">
+    <label for="e-category">카테고리</label>
+    <select id="e-category" required></select>
+    <label for="e-name-field">이름</label>
+    <input id="e-name-field" required>
+    <label for="e-price">가격</label>
+    <input id="e-price" type="number" min="1" required>
+    <label for="e-description">설명</label>
+    <input id="e-description">
+    <label><input type="checkbox" id="e-active"> 판매중(체크 해제 시 판매 중지)</label>
+    <label for="e-photo">사진 바꾸기(선택)</label>
+    <input id="e-photo" type="file" accept="image/png,image/jpeg,image/webp">
+    <button class="action" type="submit">저장</button>
+  </form>
+
+  <h3>옵션 그룹</h3>
+  <ul id="option-groups"></ul>
+  <button class="small" id="add-group" type="button">옵션 그룹 추가</button>
+
+  <h3>음성 별칭</h3>
+  <textarea id="voice-aliases" rows="2" placeholder="쉼표로 구분해서 입력 (예: 아아, 아이스 아메리카노)"></textarea>
+  <button class="small" id="save-aliases" type="button">별칭 저장</button>
+
+  <p class="error" id="edit-msg" role="alert"></p>
+  <button class="small" id="close-edit" type="button">편집 닫기</button>
+</section>
+
+<script>
+let state = { categories: [], menu: [] };
+
+async function loadMenu() {
+  const res = await fetch("/api/admin/menu");
+  if (res.status === 401) { location.href = "/admin/login"; return; }
+  state = await res.json();
+  renderCategories();
+  renderMenu();
+}
+
+function renderCategories() {
+  document.getElementById("category-list").innerHTML = state.categories.map(c =>
+    `<li>${c.name}
+       <button class="small" data-edit-cat="${c.id}" type="button">이름 수정</button>
+       <button class="small" data-del-cat="${c.id}" type="button">삭제</button></li>`
+  ).join("");
+  const options = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+  document.getElementById("m-category").innerHTML = options;
+  document.getElementById("e-category").innerHTML = options;
+}
+
+function renderMenu() {
+  document.getElementById("menu-rows").innerHTML = state.menu.map(m => `
+    <tr>
+      <td><img src="${m.photo_url}" alt="" width="40"></td>
+      <td>${m.category_name}</td>
+      <td>${m.name}</td>
+      <td>${m.price}</td>
+      <td>${m.is_active ? (m.is_sold_out ? "품절" : "판매중") : "판매중지"}</td>
+      <td>
+        <button class="small" data-edit="${m.id}" type="button">편집</button>
+        <button class="small" data-del="${m.id}" type="button">삭제</button>
+      </td>
+    </tr>`).join("");
+}
+
+document.getElementById("category-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const name = document.getElementById("category-name").value;
+  const body = new FormData();
+  body.append("name", name);
+  const res = await fetch("/api/admin/category", { method: "POST", body });
+  if (res.status === 401) { location.href = "/admin/login"; return; }
+  const d = await res.json();
+  if (!res.ok) { alert(d.error); return; }
+  document.getElementById("category-form").reset();
+  loadMenu();
+};
+
+document.getElementById("category-list").onclick = async (e) => {
+  const editId = e.target.dataset.editCat, delId = e.target.dataset.delCat;
+  if (editId) {
+    const name = prompt("새 카테고리 이름");
+    if (!name) return;
+    const body = new FormData(); body.append("name", name);
+    const res = await fetch(`/api/admin/category/${editId}`, { method: "POST", body });
+    const d = await res.json();
+    if (!res.ok) { alert(d.error); return; }
+    loadMenu();
+  } else if (delId) {
+    if (!confirm("이 카테고리를 삭제할까요?")) return;
+    const res = await fetch(`/api/admin/category/${delId}/delete`, { method: "POST" });
+    const d = await res.json();
+    if (!res.ok) { alert(d.error); return; }
+    loadMenu();
+  }
+};
+
+document.getElementById("menu-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = new FormData();
+  body.append("category_id", document.getElementById("m-category").value);
+  body.append("name", document.getElementById("m-name").value);
+  body.append("price", document.getElementById("m-price").value);
+  body.append("description", document.getElementById("m-description").value);
+  const photo = document.getElementById("m-photo").files[0];
+  if (photo) body.append("photo", photo);
+  const res = await fetch("/api/admin/menu", { method: "POST", body });
+  if (res.status === 401) { location.href = "/admin/login"; return; }
+  const d = await res.json();
+  document.getElementById("menu-msg").textContent = res.ok ? "" : d.error;
+  if (res.ok) { document.getElementById("menu-form").reset(); loadMenu(); }
+};
+
+document.getElementById("menu-rows").onclick = async (e) => {
+  const editId = e.target.dataset.edit, delId = e.target.dataset.del;
+  if (editId) openEdit(editId);
+  else if (delId) {
+    if (!confirm("이 메뉴를 삭제할까요? 주문 기록이 있으면 대신 판매 중지로 바뀝니다.")) return;
+    const res = await fetch(`/api/admin/menu/${delId}/delete`, { method: "POST" });
+    const d = await res.json();
+    if (!res.ok) { alert(d.error); return; }
+    loadMenu();
+  }
+};
+
+function openEdit(id) {
+  const m = state.menu.find(x => String(x.id) === String(id));
+  if (!m) return;
+  document.getElementById("edit-section").hidden = false;
+  document.getElementById("edit-name").textContent = m.name;
+  document.getElementById("e-id").value = m.id;
+  document.getElementById("e-category").value = m.category_id;
+  document.getElementById("e-name-field").value = m.name;
+  document.getElementById("e-price").value = m.price;
+  document.getElementById("e-description").value = m.description || "";
+  document.getElementById("e-active").checked = !!m.is_active;
+  document.getElementById("edit-msg").textContent = "";
+  renderOptionGroups(m.option_groups || []);
+  document.getElementById("voice-aliases").value = (m.voice_aliases || []).join(", ");
+}
+
+function renderOptionGroups(groups) {
+  document.getElementById("option-groups").innerHTML = groups.map(g => `
+    <li>${g.name}${g.is_required ? "(필수)" : ""} 최대${g.max_select}개
+      <button class="small" data-del-group="${g.id}" type="button">그룹 삭제</button>
+      <ul>
+        ${(g.items || []).map(it => `<li>${it.name} (+${it.extra_price}원)${it.is_sold_out ? " [품절]" : ""}
+          <button class="small" data-del-item="${it.id}" type="button">삭제</button>
+          <button class="small" data-toggle-item="${it.id}" data-sold="${it.is_sold_out ? 0 : 1}" type="button">
+            ${it.is_sold_out ? "품절 해제" : "품절 처리"}</button></li>`).join("")}
+        <li><button class="small" data-add-item="${g.id}" type="button">옵션 추가</button></li>
+      </ul>
+    </li>`).join("");
+}
+
+document.getElementById("add-group").onclick = async () => {
+  const name = prompt("옵션 그룹 이름 (예: 사이즈)");
+  if (!name) return;
+  const required = confirm("필수 선택 그룹인가요?");
+  const max = prompt("최대 선택 개수", "1");
+  const body = new FormData();
+  body.append("name", name); body.append("is_required", required ? "1" : "0"); body.append("max_select", max || "1");
+  const id = document.getElementById("e-id").value;
+  const res = await fetch(`/api/admin/menu/${id}/option-group`, { method: "POST", body });
+  const d = await res.json();
+  if (!res.ok) { alert(d.error); return; }
+  refreshEditedMenu();
+};
+
+document.getElementById("option-groups").onclick = async (e) => {
+  const delGroup = e.target.dataset.delGroup, addItem = e.target.dataset.addItem;
+  const delItem = e.target.dataset.delItem, toggleItem = e.target.dataset.toggleItem;
+  if (delGroup) {
+    if (!confirm("옵션 그룹을 삭제할까요?")) return;
+    const res = await fetch(`/api/admin/option-group/${delGroup}/delete`, { method: "POST" });
+    const d = await res.json();
+    if (!res.ok) { alert(d.error); return; }
+    refreshEditedMenu();
+  } else if (addItem) {
+    const name = prompt("옵션 이름 (예: 톨)");
+    if (!name) return;
+    const extra = prompt("추가 금액", "0");
+    const body = new FormData(); body.append("name", name); body.append("extra_price", extra || "0");
+    const res = await fetch(`/api/admin/option-group/${addItem}/option-item`, { method: "POST", body });
+    const d = await res.json();
+    if (!res.ok) { alert(d.error); return; }
+    refreshEditedMenu();
+  } else if (delItem) {
+    if (!confirm("옵션을 삭제할까요?")) return;
+    const res = await fetch(`/api/admin/option-item/${delItem}/delete`, { method: "POST" });
+    const d = await res.json();
+    if (!res.ok) { alert(d.error); return; }
+    refreshEditedMenu();
+  } else if (toggleItem) {
+    const sold = e.target.dataset.sold;
+    const body = new FormData(); body.append("is_sold_out", sold);
+    const res = await fetch(`/api/admin/option-item/${toggleItem}`, { method: "POST", body });
+    const d = await res.json();
+    if (!res.ok) { alert(d.error); return; }
+    refreshEditedMenu();
+  }
+};
+
+async function refreshEditedMenu() {
+  const id = document.getElementById("e-id").value;
+  await loadMenu();
+  openEdit(id);
+}
+
+document.getElementById("edit-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const id = document.getElementById("e-id").value;
+  const body = new FormData();
+  body.append("category_id", document.getElementById("e-category").value);
+  body.append("name", document.getElementById("e-name-field").value);
+  body.append("price", document.getElementById("e-price").value);
+  body.append("description", document.getElementById("e-description").value);
+  body.append("is_active", document.getElementById("e-active").checked ? "1" : "0");
+  const photo = document.getElementById("e-photo").files[0];
+  if (photo) body.append("photo", photo);
+  const res = await fetch(`/api/admin/menu/${id}`, { method: "POST", body });
+  const d = await res.json();
+  document.getElementById("edit-msg").textContent = res.ok ? "저장했습니다." : d.error;
+  if (res.ok) loadMenu();
+};
+
+document.getElementById("save-aliases").onclick = async () => {
+  const id = document.getElementById("e-id").value;
+  const aliases = document.getElementById("voice-aliases").value.split(",").map(s => s.trim()).filter(Boolean);
+  const res = await fetch(`/api/admin/menu/${id}/voice-aliases`, { method: "POST",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aliases }) });
+  const d = await res.json();
+  document.getElementById("edit-msg").textContent = res.ok ? "별칭을 저장했습니다." : d.error;
+};
+
+document.getElementById("close-edit").onclick = () => { document.getElementById("edit-section").hidden = true; };
+
+document.getElementById("logout").onclick = async () => {
+  location.href = (await (await fetch("/admin/logout", { method: "POST" })).json()).next;
+};
+
+loadMenu();
+</script>
+{% endblock %}
