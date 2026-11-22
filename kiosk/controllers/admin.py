@@ -62,7 +62,8 @@ def set_soldout(menu_id):  # FR-A06
 @blueprint.get("/admin/settings")
 @login_required
 def settings_screen():  # SCR-14
-    return render_template("admin_settings.html")
+    enabled = current_app.extensions["repository"].get_setting("voice_enabled") == "1"
+    return render_template("admin_settings.html", voice_enabled=enabled)
 
 
 @blueprint.post("/api/admin/pin")
@@ -83,3 +84,12 @@ def update_pin():  # FR-A11
         return jsonify({"error": message}), 400
     auth.change_pin(new1)
     return jsonify({"ok": True})
+
+
+
+@blueprint.post("/api/admin/voice")
+@login_required
+def update_voice():  # FR-A10
+    flag = bool((request.get_json(silent=True) or {}).get("enabled"))
+    current_app.extensions["repository"].set_setting("voice_enabled", "1" if flag else "0")
+    return jsonify({"ok": True, "voice_enabled": flag})
