@@ -11,6 +11,7 @@ from flask import current_app
 
 from kiosk.repository.kiosk import DuplicateName, InUse  # noqa: F401  (컨트롤러에서 그대로 잡아 쓴다)
 from kiosk.services.menu_photos import InvalidPhoto  # noqa: F401
+from kiosk.domain.menu import photo_url as _photo_url
 
 
 def _repo():
@@ -19,16 +20,6 @@ def _repo():
 
 def _photos():
     return current_app.extensions["menu_photos"]
-
-
-def _photo_url(photo_path):
-    """DC-07: 없으면 기본 이미지, /static/ 시연 그림은 그대로, 올린 사진은 /menu-photos/.
-    기본 이미지 경로는 임시값 — domain/menu.py 확인 후 고친다."""
-    if not photo_path:
-        return "/static/img/menu-default.png"
-    if photo_path.startswith("/static/"):
-        return photo_path
-    return f"/menu-photos/{photo_path}"
 
 
 def check_name(name):

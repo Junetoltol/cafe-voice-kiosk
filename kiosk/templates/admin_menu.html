@@ -2,6 +2,11 @@
 {% block screen %}SCR-11{% endblock %}
 {% block title %}메뉴 관리{% endblock %}
 {% block content %}
+<style>
+    input, select, textarea { font-size: 28px; padding: 12px; min-height: 64px; box-sizing: border-box; }
+    button.action { font-size: 28px; min-height: 64px; }
+    button.small { font-size: 20px; min-height: 48px; }
+</style>
 <nav class="top">
   <h1>메뉴 관리</h1>
   <a class="small" href="{{ url_for('admin.soldout') }}">품절 관리</a>
@@ -75,6 +80,9 @@
 </section>
 
 <script>
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
 let state = { categories: [], menu: [] };
 
 async function loadMenu() {
@@ -87,11 +95,11 @@ async function loadMenu() {
 
 function renderCategories() {
   document.getElementById("category-list").innerHTML = state.categories.map(c =>
-    `<li>${c.name}
+    `<li>${esc(c.name)}
        <button class="small" data-edit-cat="${c.id}" type="button">이름 수정</button>
        <button class="small" data-del-cat="${c.id}" type="button">삭제</button></li>`
   ).join("");
-  const options = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+  const options = state.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
   document.getElementById("m-category").innerHTML = options;
   document.getElementById("e-category").innerHTML = options;
 }
@@ -100,8 +108,8 @@ function renderMenu() {
   document.getElementById("menu-rows").innerHTML = state.menu.map(m => `
     <tr>
       <td><img src="${m.photo_url}" alt="" width="40"></td>
-      <td>${m.category_name}</td>
-      <td>${m.name}</td>
+      <td>${esc(m.category_name)}</td>
+      <td>${esc(m.name)}</td>
       <td>${m.price}</td>
       <td>${m.is_active ? (m.is_sold_out ? "품절" : "판매중") : "판매중지"}</td>
       <td>
@@ -189,10 +197,10 @@ function openEdit(id) {
 
 function renderOptionGroups(groups) {
   document.getElementById("option-groups").innerHTML = groups.map(g => `
-    <li>${g.name}${g.is_required ? "(필수)" : ""} 최대${g.max_select}개
+    <li>${esc(g.name)}${g.is_required ? "(필수)" : ""} 최대${g.max_select}개
       <button class="small" data-del-group="${g.id}" type="button">그룹 삭제</button>
       <ul>
-        ${(g.items || []).map(it => `<li>${it.name} (+${it.extra_price}원)${it.is_sold_out ? " [품절]" : ""}
+        ${(g.items || []).map(it => `<li>${esc(it.name)} (+${it.extra_price}원)${it.is_sold_out ? " [품절]" : ""}
           <button class="small" data-del-item="${it.id}" type="button">삭제</button>
           <button class="small" data-toggle-item="${it.id}" data-sold="${it.is_sold_out ? 0 : 1}" type="button">
             ${it.is_sold_out ? "품절 해제" : "품절 처리"}</button></li>`).join("")}
