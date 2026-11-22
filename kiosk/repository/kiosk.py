@@ -267,6 +267,10 @@ class KioskRepository:
     def get_order(self, order_id):
         orders = self.list_orders(where="o.id = ?", params=(order_id,))
         return orders[0] if orders else None
+    
+    def list_orders_in_range(self, start_date, end_date):
+        """SCR-13: 기간별 주문 조회(취소 포함). 취소 제외 집계는 서비스(C)가 한다."""
+        return self.list_orders(where="o.order_date BETWEEN ? AND ?", params=(start_date, end_date))
 
     def list_orders(self, where="1 = 1", params=()):
         with closing(self.connect()) as connection:
