@@ -5,7 +5,7 @@
 """
 import re
 import sqlite3
-import tempfile
+from test_support import AppTemporaryDirectory
 import unittest
 from contextlib import closing
 from pathlib import Path
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1] / "kiosk"
 
 class Base(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = AppTemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.database = Path(folder.name) / "kiosk.db"
         self.app = create_app(self.database, seed_demo=True, seed_file=TEST_SEED)

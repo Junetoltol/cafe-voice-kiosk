@@ -1,7 +1,7 @@
 """A 파트: 운영 지원(SS-6) 검증. 백업(DB-07), 오류 로그(MNT-02), 오류 안내(REL-03), 자동 재시작(AVL-02)."""
 import logging
 import sqlite3
-import tempfile
+from test_support import AppTemporaryDirectory
 import unittest
 from contextlib import closing
 from datetime import datetime
@@ -24,7 +24,7 @@ class Clock:
 
 class OperationsBase(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = AppTemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.database = self.folder / "kiosk.db"

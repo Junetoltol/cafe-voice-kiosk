@@ -1,5 +1,5 @@
 """Voice matching regressions against the unmodified Beetlejuice demo menu."""
-import tempfile
+from test_support import AppTemporaryDirectory
 import unittest
 from pathlib import Path
 
@@ -8,7 +8,7 @@ from kiosk import create_app
 
 class DemoVoiceTests(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = AppTemporaryDirectory()
         self.addCleanup(folder.cleanup)
         app = create_app(Path(folder.name) / "kiosk.db", seed_demo=True)
         self.client = app.test_client()
@@ -133,3 +133,29 @@ class DemoVoiceTests(unittest.TestCase):
                 self.assertEqual(
                     self.candidates(f"에이드 {spoken}잔 레몬으로")[0]["quantity"], expected
                 )
+
+    def test_TC_FR_V05_compound_name_with_punctuation(self):
+        self.assertEqual(self.selections(self.candidates("파인애플, 바나나우유 두 잔")),
+                         [("파인애플바나나우유", 2, [])])
+        response = self.client.post("/voice/match", json={"text": "파인애플, 바나나우유 두 잔"})
+        self.assertFalse(response.json["partial"])
+
+    def test_TC_FR_V05_particle_before_size_and_quantity(self):
+        self.assertEqual(self.selections(self.candidates("아메리카노는 엘 아이스로 두 잔")),
+                         [("아메리카노", 2, ["ICE", "L"])])
+
+    def test_TC_FR_V05_fuzzy_menu_keeps_temperature_and_quantity(self):
+        self.assertEqual(self.selections(self.candidates("아이스 카페라아떼 두 잔")),
+                         [("카페라떼", 2, ["ICE"])])
+
+    def test_TC_FR_V13_fuzzy_menu_alongside_exact_menu(self):
+        self.assertEqual(self.selections(self.candidates("크로크무수 하나랑 햄크로와상 두 개")),
+                         [("크로크무슈", 1, []), ("햄크로와상", 2, [])])
+
+    def test_TC_FR_V13_unknown_order_clause_is_partial(self):
+        response = self.client.post("/voice/match", json={"text": "없는메뉴 하나랑 햄크로와상 두 개"})
+        self.assertTrue(response.json["partial"])
+        self.assertEqual(self.selections(response.json["items"]), [("햄크로와상", 2, [])])
+
+    def test_TC_FR_V05_option_words_do_not_become_fuzzy_menu(self):
+        self.assertEqual(self.candidates("아이스 두 잔"), [])

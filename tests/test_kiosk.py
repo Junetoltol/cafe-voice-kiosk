@@ -1,5 +1,5 @@
 import sqlite3
-import tempfile
+from test_support import AppTemporaryDirectory
 import unittest
 from contextlib import closing
 from pathlib import Path
@@ -9,7 +9,7 @@ from kiosk import create_app
 
 class KioskSmokeTests(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = AppTemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.database = Path(folder.name) / "kiosk.db"
         self.client = create_app(self.database).test_client()

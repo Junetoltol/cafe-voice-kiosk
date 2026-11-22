@@ -8,10 +8,11 @@
 </nav>
 <section id="scr-07">
   <h1>말로 주문하기</h1>
-  <p>버튼을 누르고 "아이스 아메리카노 두 잔이랑 크로플 하나"처럼 말씀해 주세요. 한 번에 세 가지까지 주문할 수 있어요.</p>
+  <p>버튼을 누르고 "아이스 아메리카노 두 잔이랑 모닝빵 하나"처럼 말씀해 주세요. 한 번에 세 가지까지 주문할 수 있어요.</p>
   <button class="action" id="rec" type="button" {% if not available %}disabled{% endif %}>● 말하기 시작</button>
   <meter id="level" min="0" max="1" value="0" aria-label="음량"></meter>
   <p id="rec-state" aria-live="polite">{% if not available %}지금은 터치로 주문해 주세요{% endif %}</p>
+  <p id="last-heard" hidden></p>
   <details>
     <summary>직원 시험용 문장 입력</summary>
     <input id="test-text" type="text" placeholder="인식된 문장을 입력">
