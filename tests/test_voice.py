@@ -1,5 +1,5 @@
 """Voice matching regressions against the unmodified Beetlejuice demo menu."""
-from test_support import AppTemporaryDirectory
+from tests.test_support import AppTemporaryDirectory
 import unittest
 from pathlib import Path
 
@@ -159,3 +159,20 @@ class DemoVoiceTests(unittest.TestCase):
 
     def test_TC_FR_V05_option_words_do_not_become_fuzzy_menu(self):
         self.assertEqual(self.candidates("아이스 두 잔"), [])
+
+    def test_TC_FR_V13_fulfillment_clause_does_not_warn(self):
+        for suffix in ("포장이요", "매장이요", "포장해 주세요", "매장에서요"):
+            with self.subTest(suffix=suffix):
+                response = self.client.post("/voice/match", json={"text": f"아메리카노 하나 그리고 {suffix}"})
+                self.assertFalse(response.json["partial"])
+                self.assertEqual(len(response.json["items"]), 1)
+
+    def test_TC_FR_V13_unknown_menu_with_fulfillment_still_warns(self):
+        response = self.client.post("/voice/match", json={"text": "아메리카노 하나 그리고 없는메뉴 포장이요"})
+        self.assertTrue(response.json["partial"])
+
+    def test_TC_FR_C13_voice_screen_has_shared_big_text_control(self):
+        html = self.client.get("/voice").get_data(as_text=True)
+        self.assertIn('class="small home-big" type="button" data-big', html)
+        script = (Path(__file__).parents[1] / "kiosk/static/js/voice.js").read_text()
+        self.assertIn("initBigText();", script)

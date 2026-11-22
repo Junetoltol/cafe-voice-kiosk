@@ -5,7 +5,7 @@
 """
 import re
 import sqlite3
-from test_support import AppTemporaryDirectory
+from tests.test_support import AppTemporaryDirectory
 import unittest
 from contextlib import closing
 from pathlib import Path
