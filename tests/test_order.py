@@ -1,5 +1,6 @@
 """주문·직원·음성·관리자 기능 검증. 테스트 이름의 TC-<요구사항 ID>가 보고서 테스트 케이스 ID다."""
 import sqlite3
+import io
 from tests.test_support import AppTemporaryDirectory
 import unittest
 from contextlib import closing
@@ -248,6 +249,125 @@ class AdminTests(Base):
         self.client.post("/admin/login", json={"pin": "000000"})
         self.assertIn(b'href="/admin/settings"', self.client.get("/admin/soldout").data)
 
+class MenuAdminTests(Base):
+    """SCR-11 관리자 메뉴 관리: FR-A02(추가)~A05(검증·사진)."""
+
+    def _login(self):
+        self.client.post("/admin/login", json={"pin": "000000"})
+
+    def test_TC_FR_A02_menu_api_requires_login(self):
+        self.assertEqual(self.client.get("/api/admin/menu").status_code, 401)
+
+    def test_TC_FR_A02_add_menu(self):
+        self._login()
+        cats = self.client.get("/api/admin/menu").json["categories"]
+        r = self.client.post("/api/admin/menu", data={
+            "category_id": str(cats[0]["id"]), "name": "테스트메뉴", "price": "3000", "description": "설명"})
+        self.assertEqual(r.status_code, 200)
+        menu = self.client.get("/api/admin/menu").json["menu"]
+        self.assertTrue(any(m["name"] == "테스트메뉴" and m["price"] == 3000 for m in menu))
+
+    def test_TC_FR_A02_duplicate_name_rejected(self):
+        self._login()
+        cats = self.client.get("/api/admin/menu").json["categories"]
+        self.client.post("/api/admin/menu", data={
+            "category_id": str(cats[0]["id"]), "name": "중복메뉴", "price": "1000"})
+        r = self.client.post("/api/admin/menu", data={
+            "category_id": str(cats[0]["id"]), "name": "중복메뉴", "price": "2000"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_TC_FR_A05_empty_name_rejected(self):
+        self._login()
+        cats = self.client.get("/api/admin/menu").json["categories"]
+        r = self.client.post("/api/admin/menu", data={
+            "category_id": str(cats[0]["id"]), "name": "  ", "price": "1000"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_TC_FR_A05_invalid_price_rejected(self):
+        self._login()
+        cats = self.client.get("/api/admin/menu").json["categories"]
+        r = self.client.post("/api/admin/menu", data={
+            "category_id": str(cats[0]["id"]), "name": "가격오류메뉴", "price": "0"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_TC_FR_A03_update_price_logs_audit(self):
+        self._login()
+        menu = self.client.get("/api/admin/menu").json["menu"][0]
+        new_price = menu["price"] + 500
+        r = self.client.post(f"/api/admin/menu/{menu['id']}", data={"price": str(new_price)})
+        self.assertEqual(r.status_code, 200)
+        with closing(sqlite3.connect(self.database)) as c:
+            logs = c.execute(
+                "SELECT COUNT(*) FROM admin_log WHERE action = '가격 변경' AND target_id = ?",
+                (menu["id"],)).fetchone()[0]
+        self.assertEqual(logs, 1)
+
+    def test_TC_FR_A03_delete_menu_without_orders(self):
+        self._login()
+        cats = self.client.get("/api/admin/menu").json["categories"]
+        add = self.client.post("/api/admin/menu", data={
+            "category_id": str(cats[0]["id"]), "name": "삭제될메뉴", "price": "1000"})
+        menu_id = add.json["id"]
+        r = self.client.post(f"/api/admin/menu/{menu_id}/delete")
+        self.assertEqual(r.status_code, 200)
+
+    def test_TC_FR_A04_category_crud(self):
+        self._login()
+        r = self.client.post("/api/admin/category", data={"name": "새카테고리"})
+        self.assertEqual(r.status_code, 200)
+        cat_id = r.json["id"]
+        r2 = self.client.post(f"/api/admin/category/{cat_id}", data={"name": "이름변경"})
+        self.assertEqual(r2.status_code, 200)
+        r3 = self.client.post(f"/api/admin/category/{cat_id}/delete")
+        self.assertEqual(r3.status_code, 200)
+
+    def test_TC_FR_A04_category_in_use_returns_409(self):
+        self._login()
+        menu = self.client.get("/api/admin/menu").json["menu"][0]
+        r = self.client.post(f"/api/admin/category/{menu['category_id']}/delete")
+        self.assertEqual(r.status_code, 409)
+
+    def test_TC_FR_A04_option_group_and_item_crud(self):
+        self._login()
+        menu = self.client.get("/api/admin/menu").json["menu"][0]
+        r = self.client.post(f"/api/admin/menu/{menu['id']}/option-group",
+                              data={"name": "사이즈", "is_required": "1", "max_select": "1"})
+        self.assertEqual(r.status_code, 200)
+        group_id = r.json["id"]
+        r2 = self.client.post(f"/api/admin/option-group/{group_id}/option-item",
+                               data={"name": "라지", "extra_price": "500"})
+        self.assertEqual(r2.status_code, 200)
+        item_id = r2.json["id"]
+        r3 = self.client.post(f"/api/admin/option-item/{item_id}", data={"is_sold_out": "1"})
+        self.assertEqual(r3.status_code, 200)
+        r4 = self.client.post(f"/api/admin/option-item/{item_id}/delete")
+        self.assertEqual(r4.status_code, 200)
+        r5 = self.client.post(f"/api/admin/option-group/{group_id}/delete")
+        self.assertEqual(r5.status_code, 200)
+
+    def test_TC_FR_A05_photo_upload_and_invalid_rejected(self):
+        self._login()
+        cats = self.client.get("/api/admin/menu").json["categories"]
+        bad = self.client.post("/api/admin/menu", data={
+            "category_id": str(cats[0]["id"]), "name": "사진오류메뉴", "price": "1000",
+            "photo": (io.BytesIO(b"not a real image"), "fake.png")})
+        self.assertEqual(bad.status_code, 400)
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+        good = self.client.post("/api/admin/menu", data={
+            "category_id": str(cats[0]["id"]), "name": "사진정상메뉴", "price": "1000",
+            "photo": (io.BytesIO(png), "ok.png")})
+        self.assertEqual(good.status_code, 200)
+        menu = self.client.get("/api/admin/menu").json["menu"]
+        added = next(m for m in menu if m["name"] == "사진정상메뉴")
+        self.assertTrue(added["photo_url"].startswith("/menu-photos/"))
+
+    def test_TC_FR_A05_voice_aliases_update(self):
+        self._login()
+        menu = self.client.get("/api/admin/menu").json["menu"][0]
+        r = self.client.post(f"/api/admin/menu/{menu['id']}/voice-aliases",
+                              json={"aliases": ["아아", "아이스 아메리카노", "아아", ""]})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json["aliases"], ["아아", "아이스 아메리카노"])
 
 class MenuPhotoTests(unittest.TestCase):
     """FR-A05, DC-07: 메뉴 그림 주소. 없으면 기본 이미지, 시연 그림은 /static, 올린 사진은 /menu-photos/."""
