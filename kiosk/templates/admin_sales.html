@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block screen %}SCR-13{% endblock %}
+{% block title %}주문·매출 조회{% endblock %}
+{% block content %}
+<nav class="top">
+  <h1>주문·매출 조회</h1>
+  <a class="small" href="{{ url_for('admin.menu_screen') }}">메뉴 관리</a>
+  <a class="small" href="{{ url_for('admin.soldout') }}">품절 관리</a>
+  <a class="small" href="{{ url_for('admin.settings_screen') }}">설정</a>
+  <button class="small" id="logout" type="button">로그아웃</button>
+</nav>
+
+<section>
+  <form id="range-form">
+    <label for="start">시작일</label>
+    <input id="start" type="date" required>
+    <label for="end">종료일</label>
+    <input id="end" type="date" required>
+    <button class="action" type="submit">조회</button>
+  </form>
+  <p class="error" id="range-msg" role="alert"></p>
+</section>
+
+<section id="summary" hidden>
+  <h2>매출 요약</h2>
+  <p>주문 건수: <span id="s-count"></span>건 (취소 <span id="s-cancelled"></span>건 제외)</p>
+  <p>총 매출: <span id="s-total"></span>원</p>
+  <table>
+    <thead><tr><th>메뉴</th><th>수량</th><th>매출</th></tr></thead>
+    <tbody id="s-by-menu"></tbody>
+  </table>
+</section>
+
+<section>
+  <h2>주문 목록</h2>
+  <table>
+    <thead><tr><th>주문번호</th><th>일자</th><th>상태</th><th>항목</th><th>금액</th></tr></thead>
+    <tbody id="order-rows"></tbody>
+  </table>
+</section>
+
+<script>
+function today() { return new Date().toISOString().slice(0, 10); }
+document.getElementById("start").value = today();
+document.getElementById("end").value = today();
+
+document.getElementById("range-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const start = document.getElementById("start").value;
+  const end = document.getElementById("end").value;
+  const q = `start=${start}&end=${end}`;
+
+  const [ordersRes, salesRes] = await Promise.all([
+    fetch(`/api/admin/orders?${q}`),
+    fetch(`/api/admin/sales?${q}`),
+  ]);
+  if (ordersRes.status === 401 || salesRes.status === 401) { location.href = "/admin/login"; return; }
+  const orders = await ordersRes.json();
+  const sales = await salesRes.json();
+  if (!ordersRes.ok) { document.getElementById("range-msg").textContent = orders.error; return; }
+  if (!salesRes.ok) { document.getElementById("range-msg").textContent = sales.error; return; }
+  document.getElementById("range-msg").textContent = "";
+
+  document.getElementById("summary").hidden = false;
+  document.getElementById("s-count").textContent = sales.order_count;
+  document.getElementById("s-cancelled").textContent = sales.cancelled_count;
+  document.getElementById("s-total").textContent = sales.total_amount.toLocaleString();
+  document.getElementById("s-by-menu").innerHTML = sales.by_menu.map(m =>
+    `<tr><td>${m.name}</td><td>${m.quantity}</td><td>${m.amount.toLocaleString()}</td></tr>`).join("");
+
+  document.getElementById("order-rows").innerHTML = orders.orders.map(o => `
+    <tr>
+      <td>${o.order_date}-${String(o.order_no).padStart(3, "0")}</td>
+      <td>${o.order_date}</td>
+      <td>${o.status}</td>
+      <td>${o.items.map(i => `${i.name}×${i.quantity}`).join(", ")}</td>
+      <td>${o.total_price.toLocaleString()}</td>
+    </tr>`).join("");
+};
+
+document.getElementById("logout").onclick = async () => {
+  location.href = (await (await fetch("/admin/logout", { method: "POST" })).json()).next;
+};
+
+document.getElementById("range-form").dispatchEvent(new Event("submit"));
+</script>
+{% endblock %}

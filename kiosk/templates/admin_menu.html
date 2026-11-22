@@ -9,6 +9,7 @@
 </style>
 <nav class="top">
   <h1>메뉴 관리</h1>
+  <a class="small" href="{{ url_for('admin.sales_screen') }}">매출 조회</a>
   <a class="small" href="{{ url_for('admin.soldout') }}">품절 관리</a>
   <a class="small" href="{{ url_for('admin.settings_screen') }}">설정</a>
   <button class="small" id="logout" type="button">로그아웃</button>

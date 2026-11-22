@@ -9,6 +9,7 @@ from kiosk.domain.settings import ADMIN_IDLE_SECONDS
 from kiosk.repository.kiosk import DuplicateName, InUse
 from kiosk.services import admin_menu
 from kiosk.services.menu_photos import InvalidPhoto
+from kiosk.services import admin_orders
 
 blueprint = Blueprint("admin", __name__)
 
@@ -282,3 +283,35 @@ def voice_aliases_update(menu_id):
     aliases = (request.get_json(silent=True) or {}).get("aliases", [])
     cleaned = admin_menu.set_voice_aliases(menu_id, aliases)
     return jsonify({"ok": True, "aliases": cleaned})
+
+
+
+# ---------- SCR-13: 주문·매출 조회 ----------
+@blueprint.get("/admin/sales")
+@login_required
+def sales_screen():
+    return render_template("admin_sales.html")
+
+
+@blueprint.get("/api/admin/orders")
+@login_required
+def orders_list():
+    start = request.args.get("start", "")
+    end = request.args.get("end", "")
+    try:
+        orders = admin_orders.list_orders(start, end)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"orders": orders})
+
+
+@blueprint.get("/api/admin/sales")
+@login_required
+def sales_summary():
+    start = request.args.get("start", "")
+    end = request.args.get("end", "")
+    try:
+        summary = admin_orders.sales_summary(start, end)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify(summary)
