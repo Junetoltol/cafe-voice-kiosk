@@ -176,3 +176,34 @@ class DemoVoiceTests(unittest.TestCase):
         self.assertIn('class="small home-big" type="button" data-big', html)
         script = (Path(__file__).parents[1] / "kiosk/static/js/voice.js").read_text()
         self.assertIn("initBigText();", script)
+
+
+class SpeechModelDeviceTests(unittest.TestCase):
+    """DT-01: 음성 인식은 매장 PC와 같은 CPU·int8로 실행한다(GPU가 있는 PC에서도)."""
+
+    def load(self, env):
+        import os
+        import sys
+        import tempfile
+        from types import ModuleType
+        from unittest import mock
+        from kiosk.workers.voice import VoiceRecognitionWorker
+        calls = []
+        fake = ModuleType("faster_whisper")
+        fake.WhisperModel = lambda path, **kwargs: calls.append(kwargs)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(sys.modules, {"faster_whisper": fake}), \
+                mock.patch.dict(os.environ, env, clear=False):
+            for key in ("KIOSK_STT_DEVICE", "KIOSK_STT_COMPUTE"):
+                if key not in env:
+                    os.environ.pop(key, None)
+            VoiceRecognitionWorker(folder)
+        return calls[0]
+
+    def test_TC_DT_01_defaults_to_cpu_int8(self):
+        kwargs = self.load({})
+        self.assertEqual((kwargs["device"], kwargs["compute_type"]), ("cpu", "int8"))
+        self.assertTrue(kwargs["local_files_only"])
+
+    def test_TC_DT_01_environment_can_override_for_comparison(self):
+        kwargs = self.load({"KIOSK_STT_DEVICE": "cuda", "KIOSK_STT_COMPUTE": "float16"})
+        self.assertEqual((kwargs["device"], kwargs["compute_type"]), ("cuda", "float16"))

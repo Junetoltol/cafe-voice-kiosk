@@ -43,6 +43,7 @@ python -m pip install -r requirements-voice.txt
 python -c "from faster_whisper import download_model; download_model('small', output_dir='models/small')"
 # Windows PowerShell:  $env:KIOSK_STT_MODEL = "$PWD\models\small"
 # macOS:               export KIOSK_STT_MODEL="$PWD/models/small"
+# 음성 인식은 기본으로 CPU·int8로 실행합니다(매장 PC에 GPU 없음, DT-01). 비교용으로만 KIOSK_STT_DEVICE=cuda, KIOSK_STT_COMPUTE=float16
 python -m kiosk
 ```
 

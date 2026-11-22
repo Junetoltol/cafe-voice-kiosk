@@ -4,6 +4,10 @@ from io import BytesIO
 from pathlib import Path
 
 MODEL_ENV = "KIOSK_STT_MODEL"  # faster-whisper 모델 폴더 경로
+# 매장 PC에는 GPU가 없다(설계서 표 5). 장치를 정하지 않으면 faster-whisper가 CUDA를 찾아 GPU를 쓰므로
+# 개발·시험 PC에서도 CPU로 고정해 DT-01 측정이 매장 조건과 같게 하고, GPU 메모리 부족으로 음성이 꺼지는 일을 막는다.
+DEVICE_ENV, DEFAULT_DEVICE = "KIOSK_STT_DEVICE", "cpu"
+COMPUTE_ENV, DEFAULT_COMPUTE = "KIOSK_STT_COMPUTE", "int8"
 _worker = None
 
 
@@ -47,7 +51,9 @@ class VoiceRecognitionWorker:
             raise ValueError("모델 폴더 경로가 필요합니다.")
         from faster_whisper import WhisperModel
 
-        self.model = WhisperModel(str(path), local_files_only=True)
+        self.model = WhisperModel(str(path), local_files_only=True,
+                                  device=os.environ.get(DEVICE_ENV) or DEFAULT_DEVICE,
+                                  compute_type=os.environ.get(COMPUTE_ENV) or DEFAULT_COMPUTE)
 
     def transcribe(self, wav_bytes):
         with BytesIO(wav_bytes) as audio:
