@@ -17,7 +17,10 @@ OPTION_WORDS = {"ICE": ("아이스", "차가운", "시원한", "아이스로"), 
 IMPLIED = {"아아": "ICE", "핫초코": "HOT"}
 ORDER_JOIN = re.compile(r"이랑|랑|하고|그리고|[,，]")
 PARTICLE_RE = re.compile(r"^(?:으로|로|은|는|을|를)")
-FULFILLMENT_RE = re.compile(r"(?:포장|매장)(?:으로|에서)?(?:이요|이에요|이예요|요|할게요|해주세요|부탁해요|주세요)?")
+FULFILLMENT_RE = re.compile(
+    r"(?:(?:포장|매장)(?:으로|에서)?(?:이요|이에요|이예요|요|할게요|해주세요|부탁해요|주세요)?"
+    r"|먹고갈게요|먹고가겠습니다|가져갈게요|가져가겠습니다)"
+)
 
 
 def _compact(text):
