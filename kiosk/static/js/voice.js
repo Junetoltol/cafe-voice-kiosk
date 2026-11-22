@@ -42,6 +42,8 @@ function encodeWav(chunks, rate) {
 }
 
 async function listen() {
+  $("last-heard").hidden = true;
+  $("last-heard").textContent = "";
   $("rec").disabled = true; $("rec-state").textContent = "듣고 있어요…";
   try {
     const wav = await record();
@@ -57,6 +59,8 @@ async function listen() {
 
 function showResult(data) {
   V.result = data;
+  $("last-heard").textContent = data.text ? `들은 말: ${data.text}` : "들은 말이 없어요.";
+  $("last-heard").hidden = false;
   if (!data.items.length) {
     V.fails += 1;  // FR-V10: 연속 실패 시 터치 안내
     const msg = V.fails >= MAX_FAILS ? "알아듣지 못했어요. 터치로 주문해 주세요." : "알아듣지 못했어요. 다시 말씀해 주세요.";

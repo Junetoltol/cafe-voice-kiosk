@@ -1,6 +1,6 @@
 """A 파트: 관리자 메뉴 관리(SCR-11)를 위한 저장소 함수와 메뉴 사진 저장 검증. 화면·엔드포인트 시험은 C의 tests/test_admin.py."""
 import io
-import tempfile
+from test_support import AppTemporaryDirectory
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -17,7 +17,7 @@ WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8 " + b"\x00" * 32
 
 class MenuAdminBase(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = AppTemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.app = create_app(self.folder / "kiosk.db", seed_demo=True, seed_file=TEST_SEED)

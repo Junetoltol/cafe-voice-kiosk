@@ -1,6 +1,6 @@
 """주문·직원·음성·관리자 기능 검증. 테스트 이름의 TC-<요구사항 ID>가 보고서 테스트 케이스 ID다."""
 import sqlite3
-import tempfile
+from test_support import AppTemporaryDirectory
 import unittest
 from contextlib import closing
 from datetime import datetime
@@ -29,7 +29,7 @@ class FakeVoice:
 
 class Base(unittest.TestCase):
     def make(self, **kw):
-        folder = tempfile.TemporaryDirectory()
+        folder = AppTemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.database = Path(folder.name) / "kiosk.db"
         self.app = create_app(self.database, seed_demo=True, seed_file=TEST_SEED, **kw)
@@ -253,7 +253,7 @@ class MenuPhotoTests(unittest.TestCase):
     """FR-A05, DC-07: 메뉴 그림 주소. 없으면 기본 이미지, 시연 그림은 /static, 올린 사진은 /menu-photos/."""
 
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = AppTemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.app = create_app(self.folder / "kiosk.db", seed_demo=True, seed_file=TEST_SEED)
