@@ -161,7 +161,8 @@ class DemoVoiceTests(unittest.TestCase):
         self.assertEqual(self.candidates("아이스 두 잔"), [])
 
     def test_TC_FR_V13_fulfillment_clause_does_not_warn(self):
-        for suffix in ("포장이요", "매장이요", "포장해 주세요", "매장에서요"):
+        for suffix in ("포장이요", "매장이요", "포장해 주세요", "매장에서요",
+                       "먹고 갈게요", "가져갈게요", "먹고 가겠습니다", "가져가겠습니다"):
             with self.subTest(suffix=suffix):
                 response = self.client.post("/voice/match", json={"text": f"아메리카노 하나 그리고 {suffix}"})
                 self.assertFalse(response.json["partial"])
@@ -173,6 +174,8 @@ class DemoVoiceTests(unittest.TestCase):
 
     def test_TC_FR_C13_voice_screen_has_shared_big_text_control(self):
         html = self.client.get("/voice").get_data(as_text=True)
-        self.assertIn('class="small home-big" type="button" data-big', html)
+        self.assertIn('class="voice-accessibility"', html)
+        self.assertIn('class="small" type="button" data-big', html)
+        self.assertNotIn('home-big', html)
         script = (Path(__file__).parents[1] / "kiosk/static/js/voice.js").read_text()
         self.assertIn("initBigText();", script)

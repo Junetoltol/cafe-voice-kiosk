@@ -2,6 +2,10 @@
 {% block screen %}SCR-07{% endblock %}
 {% block title %}말로 주문{% endblock %}
 {% block content %}
+<style>
+  main[data-screen="SCR-07"] { min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; }
+  .voice-accessibility { margin-top: auto; padding-top: 32px; }
+</style>
 <nav class="top">
   <a class="small" href="{{ url_for('order.home') }}">처음으로</a>
   <a class="small" href="{{ url_for('order.menu') }}">터치로 주문</a>
@@ -28,7 +32,7 @@
   <div class="row"><button class="small" id="again" type="button">다시 말하기</button>
     <button class="action" id="to-cart" type="button">장바구니에 담기</button></div>
 </section>
-<button class="small home-big" type="button" data-big>큰 글씨</button>
+<div class="voice-accessibility"><button class="small" type="button" data-big>큰 글씨</button></div>
 <dialog id="idle-dialog">
   <h2>주문을 계속하시겠어요?</h2>
   <p><b id="idle-sec">10</b>초 뒤 처음 화면으로 돌아갑니다.</p>
