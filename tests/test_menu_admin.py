@@ -1,6 +1,6 @@
 """A 파트: 관리자 메뉴 관리(SCR-11)를 위한 저장소 함수와 메뉴 사진 저장 검증. 화면·엔드포인트 시험은 C의 tests/test_admin.py."""
 import io
-from test_support import AppTemporaryDirectory
+from tests.test_support import AppTemporaryDirectory
 import unittest
 from datetime import datetime
 from pathlib import Path

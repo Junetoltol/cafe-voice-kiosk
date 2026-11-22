@@ -17,6 +17,7 @@ OPTION_WORDS = {"ICE": ("아이스", "차가운", "시원한", "아이스로"), 
 IMPLIED = {"아아": "ICE", "핫초코": "HOT"}
 ORDER_JOIN = re.compile(r"이랑|랑|하고|그리고|[,，]")
 PARTICLE_RE = re.compile(r"^(?:으로|로|은|는|을|를)")
+FULFILLMENT_RE = re.compile(r"(?:포장|매장)(?:으로|에서)?(?:이요|이에요|이예요|요|할게요|해주세요|부탁해요|주세요)?")
 
 
 def _compact(text):
@@ -148,11 +149,20 @@ def match(text, menu_items, cutoff=0.8):
                 option_ids.append(picked.id)
         items.append({"menu_id": menu.id, "name": menu.name, "quantity": max(1, min(quantity, 9)),
                       "option_ids": option_ids, "notes": notes})
-    leftover = len(compact) - sum(used)
     # 주문 연결어로 나눈 구간에 메뉴 후보가 하나도 없으면 짧은 누락도 안내한다.
     boundaries = [0, *(join.end() for join in ORDER_JOIN.finditer(text)), len(text)]
+    ignored_clauses = set()
+    for start, stop in zip(boundaries, boundaries[1:]):
+        clause = _compact(ORDER_JOIN.sub("", text[start:stop]))
+        if FULFILLMENT_RE.fullmatch(clause):
+            ignored_clauses.add((start, stop))
+            for index, position in enumerate(positions[:-1]):
+                if start <= position < stop:
+                    used[index] = True
+    leftover = len(compact) - sum(used)
     unmatched_clause = any(
         _compact(text[start:stop])
+        and (start, stop) not in ignored_clauses
         and not any(positions[idx] < stop and positions[end - 1] >= start for idx, end, _ in hits)
         for start, stop in zip(boundaries, boundaries[1:])
     )

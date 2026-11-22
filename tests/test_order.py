@@ -1,6 +1,6 @@
 """주문·직원·음성·관리자 기능 검증. 테스트 이름의 TC-<요구사항 ID>가 보고서 테스트 케이스 ID다."""
 import sqlite3
-from test_support import AppTemporaryDirectory
+from tests.test_support import AppTemporaryDirectory
 import unittest
 from contextlib import closing
 from datetime import datetime

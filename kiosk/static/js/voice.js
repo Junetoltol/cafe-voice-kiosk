@@ -111,5 +111,6 @@ $("candidates").addEventListener("change", updateSum);
 $("again").onclick = () => { $("scr-08").hidden = true; $("scr-07").hidden = false; };
 $("to-cart").onclick = toCart;
 initIdleReset(goHome);
+initBigText();
 loadMenus();
 if (!$("rec").disabled) say("버튼을 누르고 주문하실 메뉴를 말씀해 주세요.");  // FR-V01
