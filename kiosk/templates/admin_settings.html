@@ -18,6 +18,15 @@
   <p id="pin-msg" role="alert"></p>
 </section>
 
+<section>
+    <h2>음성 주문 기능</h2>
+    <label>
+      <input type="checkbox" id="voice-toggle" {% if voice_enabled %}checked{% endif %}>
+      음성 주문 켜기
+    </label>
+    <p id="voice-msg" role="alert"></p>
+  </section>
+
 <a class="small" href="{{ url_for('admin.menu_screen') }}">메뉴 관리</a>
 <a class="small" href="{{ url_for('admin.soldout') }}">품절 관리로</a>
 
@@ -36,6 +45,17 @@ document.getElementById("pin-form").onsubmit = async (e) => {
   document.getElementById("pin-msg").textContent = res.ok ? "PIN을 바꿨습니다." : d.error;
   document.getElementById("pin-form").reset();
 };
+
+document.getElementById("voice-toggle").onchange = async (e) => {
+  const res = await fetch("/api/admin/voice", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled: e.target.checked }) });
+  if (res.status === 401) { location.href = "/admin/login"; return; }
+  const d = await res.json();
+  document.getElementById("voice-msg").textContent = res.ok
+    ? (d.voice_enabled ? "음성 주문을 켰습니다." : "음성 주문을 껐습니다.")
+    : d.error;
+};
+
 document.getElementById("logout").onclick = async () => {
   location.href = (await (await fetch("/admin/logout", { method: "POST" })).json()).next;
 };

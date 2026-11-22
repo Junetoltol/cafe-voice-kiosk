@@ -249,6 +249,29 @@ class AdminTests(Base):
         self.client.post("/admin/login", json={"pin": "000000"})
         self.assertIn(b'href="/admin/settings"', self.client.get("/admin/soldout").data)
 
+    def test_TC_FR_A10_voice_toggle_requires_login(self):
+        r = self.client.post("/api/admin/voice", json={"enabled": False})
+        self.assertEqual(r.status_code, 401)
+
+    def test_TC_FR_A10_voice_toggle_off_and_on(self):
+        self.client.post("/admin/login", json={"pin": "000000"})
+        r = self.client.post("/api/admin/voice", json={"enabled": False})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.json["voice_enabled"])
+        r = self.client.post("/api/admin/voice", json={"enabled": True})
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json["voice_enabled"])
+
+    def test_TC_FR_A10_settings_screen_shows_current_state(self):
+        self.client.post("/admin/login", json={"pin": "000000"})
+        self.client.post("/api/admin/voice", json={"enabled": False})
+        html = self.client.get("/admin/settings").data.decode()
+        self.assertNotRegex(html, r'id="voice-toggle"[^>]*checked')
+        self.client.post("/api/admin/voice", json={"enabled": True})
+        html2 = self.client.get("/admin/settings").data.decode()
+        self.assertRegex(html2, r'id="voice-toggle"[^>]*checked')
+
+
 class MenuAdminTests(Base):
     """SCR-11 관리자 메뉴 관리: FR-A02(추가)~A05(검증·사진)."""
 
