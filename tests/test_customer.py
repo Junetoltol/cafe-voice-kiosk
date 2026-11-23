@@ -44,7 +44,7 @@ class HomeScreen(Base):
 
 
 class MenuScreen(Base):
-    def test_TC_USA_03_one_tab_per_category_and_only_first_shown(self):
+    def test_TC_FR_C02_one_tab_per_category_and_only_first_shown(self):
         html = self.page("/menu")
         tabs = re.findall(r'data-tab="(cat-\d+)"', html)
         self.assertEqual(tabs, ["cat-1", "cat-2", "cat-3"])
@@ -71,13 +71,13 @@ class MenuScreen(Base):
             part = re.search(rf'<section id="{screen}".*?(?=<!-- SCR-)', html, re.S).group(0)  # 다음 화면 주석까지
             self.assertRegex(part, r'<div class="voice-row"><button[^>]*data-big>큰 글씨</button>')
 
-    def test_TC_FR_C08_cart_has_more_and_clear_buttons(self):
+    def test_TC_FR_C06_cart_has_more_and_clear_buttons(self):
         part = re.search(r'<section id="scr-04".*?</section>', self.page("/menu"), re.S).group(0)
         self.assertIn('data-show="scr-02">메뉴 더 담기</button>', part)
         self.assertIn('id="clear-cart" disabled>전체 삭제</button>', part)
         self.assertNotIn(">이전</button>", part)
 
-    def test_TC_FR_C02_sold_out_menu_is_marked(self):
+    def test_TC_FR_C03_sold_out_menu_is_marked(self):
         with closing(sqlite3.connect(self.database)) as c:
             c.execute("UPDATE menu SET is_sold_out = 1 WHERE id = 1")
             c.commit()
@@ -117,7 +117,7 @@ class MenuScreen(Base):
         drinks = re.search(r'<section class="category" id="cat-2".*?</section>', html, re.S).group(0)
         self.assertNotIn("다음 메뉴", drinks)  # 9개 이하면 쪽 버튼 없음
 
-    def test_TC_FR_C11_voice_button_on_menu_and_cart(self):
+    def test_TC_UI_7_voice_button_on_menu_and_cart(self):
         html = self.page("/menu")
         self.assertEqual(len(re.findall(r"<button[^>]*data-voice[^>]*>말로 주문</button>", html)), 2)
 

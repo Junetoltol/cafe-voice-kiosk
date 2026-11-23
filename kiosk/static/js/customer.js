@@ -188,12 +188,14 @@ document.addEventListener("click", (e) => {
   } else if (b.hasAttribute("data-confirm-home") && S.cart.length && !confirmHome(e)) e.preventDefault();
 });
 // 5장 SCR-04 [전체 삭제]: [처음으로]처럼 한 번 더 눌러야 지운다
-let clearArmed = false;
+let clearArmed = false, clearTimer = 0;
 $("clear-cart").onclick = () => {
   const b = $("clear-cart");
+  clearTimeout(clearTimer);  // 앞에서 건 4초 타이머가 새 확인 상태를 일찍 풀지 않게
   if (!clearArmed) {
     clearArmed = true; b.textContent = "한 번 더 누르면 모두 지워집니다";
-    return setTimeout(() => { clearArmed = false; b.textContent = "전체 삭제"; }, 4000);
+    clearTimer = setTimeout(() => { clearArmed = false; b.textContent = "전체 삭제"; }, 4000);
+    return;
   }
   clearArmed = false; b.textContent = "전체 삭제";
   S.cart = []; persist(); renderCart();
