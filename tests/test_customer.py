@@ -44,7 +44,7 @@ class HomeScreen(Base):
 
 
 class MenuScreen(Base):
-    def test_TC_USA_03_one_tab_per_category_and_only_first_shown(self):
+    def test_TC_FR_C02_one_tab_per_category_and_only_first_shown(self):
         html = self.page("/menu")
         tabs = re.findall(r'data-tab="(cat-\d+)"', html)
         self.assertEqual(tabs, ["cat-1", "cat-2", "cat-3"])
