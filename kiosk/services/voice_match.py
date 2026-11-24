@@ -159,10 +159,7 @@ def match(text, menu_items, cutoff=0.8):
         clause = _compact(ORDER_JOIN.sub("", text[start:stop]))
         if FULFILLMENT_RE.fullmatch(clause):
             ignored_clauses.add((start, stop))
-            for index, position in enumerate(positions[:-1]):
-                if start <= position < stop:
-                    used[index] = True
-    leftover = len(compact) - sum(used)
+    # 수량·옵션·연결어 길이는 메뉴 누락의 근거가 아니다. 구간별 후보 유무로 판단한다.
     unmatched_clause = any(
         _compact(text[start:stop])
         and (start, stop) not in ignored_clauses
@@ -170,4 +167,4 @@ def match(text, menu_items, cutoff=0.8):
         for start, stop in zip(boundaries, boundaries[1:])
     )
     return {"items": items, "excluded": excluded,
-            "partial": bool(items) and (bool(excluded) or leftover > 12 or unmatched_clause)}  # FR-V13
+            "partial": bool(items) and (bool(excluded) or unmatched_clause)}  # FR-V13
