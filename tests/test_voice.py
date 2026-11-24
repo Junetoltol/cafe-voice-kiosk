@@ -157,6 +157,24 @@ class DemoVoiceTests(unittest.TestCase):
         self.assertTrue(response.json["partial"])
         self.assertEqual(self.selections(response.json["items"]), [("햄크로와상", 2, [])])
 
+    def test_TC_FR_V06_three_items_with_options_are_not_partial(self):
+        response = self.client.post("/voice/match", json={
+            "text": "아이스 아메리카노 L 두 잔이랑 모닝빵 하나랑 딸기바나나 한 잔"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.selections(response.json["items"]), [
+            ("아메리카노", 2, ["ICE", "L"]),
+            ("에그마요모닝빵", 1, []),
+            ("딸기바나나", 1, []),
+        ])
+        self.assertFalse(response.json["partial"])
+
+    def test_TC_FR_V13_long_unknown_clause_still_warns(self):
+        response = self.client.post("/voice/match", json={
+            "text": "아메리카노 하나 그리고 메뉴판에없는특별한음료 두 잔"})
+        self.assertTrue(response.json["partial"])
+        self.assertEqual(self.selections(response.json["items"]),
+                         [("아메리카노", 1, ["HOT", "S"])])
+
     def test_TC_FR_V05_option_words_do_not_become_fuzzy_menu(self):
         self.assertEqual(self.candidates("아이스 두 잔"), [])
 
