@@ -1,5 +1,5 @@
 // VoiceOrderUI: SCR-07~08 (FR-V01~V13). 녹음은 메모리에서만 다루고 저장하지 않는다.
-const V = { menus: {}, result: null, fails: 0 };
+const V = { menus: {}, result: null, fails: 0, blocked: false };
 const $ = (id) => document.getElementById(id);
 const MAX_SEC = 10, SILENCE_SEC = 2, MAX_FAILS = 2;
 
@@ -53,8 +53,9 @@ async function listen() {
     if (!res.ok) throw new Error(data.error);
     showResult(data);
   } catch (e) {  // FR-V12: 마이크·모델 장애 → 터치 전환
-    $("rec-state").textContent = (e.message || "마이크를 쓸 수 없어요.") + " 터치로 주문해 주세요.";
-  } finally { $("rec").disabled = false; }
+    V.blocked = true;
+    $("rec-state").textContent = "지금은 터치로 주문해 주세요";
+  } finally { $("rec").disabled = V.blocked; }
 }
 
 function showResult(data) {
