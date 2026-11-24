@@ -162,7 +162,8 @@ function showPage(cat, page) {
 async function checkVoice() {
   try {
     const r = await (await fetch("/voice/status")).json();
-    document.querySelectorAll("[data-voice]").forEach((b) => (b.disabled = !r.available));
+    const denied = await microphoneDenied();
+    document.querySelectorAll("[data-voice]").forEach((b) => (b.disabled = !r.available || denied));
   } catch (e) {}
 }
 

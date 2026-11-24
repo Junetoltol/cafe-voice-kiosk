@@ -177,5 +177,5 @@ class DemoVoiceTests(unittest.TestCase):
         self.assertIn('class="voice-accessibility"', html)
         self.assertIn('class="small" type="button" data-big', html)
         self.assertNotIn('home-big', html)
-        script = (Path(__file__).parents[1] / "kiosk/static/js/voice.js").read_text()
+        script = (Path(__file__).parents[1] / "kiosk/static/js/voice.js").read_text(encoding="utf-8")
         self.assertIn("initBigText();", script)

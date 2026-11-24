@@ -48,3 +48,25 @@ function initIdleReset(onReset) {
 document.addEventListener("contextmenu", (e) => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
 
 function goHome() { sessionStorage.removeItem("cart"); location.href = "/"; }
+
+// FR-V12: 마이크 권한 거부는 이 브라우저에만 적용하고 터치 주문은 유지한다.
+async function microphoneDenied() {
+  try { return (await navigator.permissions.query({ name: "microphone" })).state === "denied"; }
+  catch (_) { return false; }
+}
+async function guardMicrophoneUI() {
+  if (!await microphoneDenied()) return;
+  document.querySelectorAll('[data-voice], #rec').forEach((button) => { button.disabled = true; });
+  document.querySelectorAll('a[href="/voice"]').forEach((link) => {
+    link.setAttribute("aria-disabled", "true"); link.setAttribute("tabindex", "-1");
+    link.style.opacity = "0.5"; link.style.pointerEvents = "none";
+    link.addEventListener("click", (event) => event.preventDefault());
+  });
+  if (document.querySelector('[data-voice], #rec, a[href="/voice"]')) {
+    let message = document.getElementById("microphone-fallback");
+    if (!message) { message = document.createElement("p"); message.id = "microphone-fallback";
+      message.setAttribute("role", "status"); document.querySelector("main").append(message); }
+    message.textContent = "지금은 터치로 주문해 주세요";
+  }
+}
+document.addEventListener("DOMContentLoaded", guardMicrophoneUI);
