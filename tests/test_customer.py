@@ -126,6 +126,14 @@ class MenuScreen(Base):
         self.assertRegex(html, r'<img src="([^"]+)" data-url="\1"')
 
 
+    def test_TC_FR_C10_done_screen_returns_home_after_10_seconds(self):
+        part = re.search(r'<section id="scr-06".*?</section>', self.page("/menu"), re.S).group(0)
+        self.assertIn('<b id="done-sec">10</b>초 뒤 처음 화면으로 돌아갑니다.', part)
+        js = (ROOT / "static" / "js" / "customer.js").read_text(encoding="utf-8")
+        self.assertIn("const DONE_SEC = 10;", js)
+        self.assertNotIn("15000", js)
+
+
 class TouchScreen(Base):
     def css(self):
         return (ROOT / "static" / "css" / "kiosk.css").read_text(encoding="utf-8")
