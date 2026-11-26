@@ -197,3 +197,33 @@ class DemoVoiceTests(unittest.TestCase):
         self.assertNotIn('home-big', html)
         script = (Path(__file__).parents[1] / "kiosk/static/js/voice.js").read_text(encoding="utf-8")
         self.assertIn("initBigText();", script)
+
+
+class VoiceWorkerDeviceTests(unittest.TestCase):
+    def test_TC_FR_V04_worker_forces_cpu_even_when_gpu_present(self):
+        """NVIDIA GPU가 있어도 CUDA 없이 돌도록 WhisperModel을 CPU로 연다."""
+        import sys
+        import tempfile
+        import types
+        from kiosk.workers.voice import VoiceRecognitionWorker
+
+        calls = {}
+
+        class FakeModel:
+            def __init__(self, path, **kwargs):
+                calls.update(kwargs)
+
+        fake = types.ModuleType("faster_whisper")
+        fake.WhisperModel = FakeModel
+        original = sys.modules.get("faster_whisper")
+        sys.modules["faster_whisper"] = fake
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                VoiceRecognitionWorker(folder)
+        finally:
+            if original is None:
+                del sys.modules["faster_whisper"]
+            else:
+                sys.modules["faster_whisper"] = original
+        self.assertEqual(calls.get("device"), "cpu")
+        self.assertTrue(calls.get("local_files_only"))
