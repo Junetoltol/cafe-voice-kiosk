@@ -3,6 +3,14 @@ const S = { menus: {}, cart: JSON.parse(sessionStorage.getItem("cart") || "[]"),
             choice: {}, requestId: null, quotedTotal: null };
 const $ = (id) => document.getElementById(id);
 
+// FR-C10: 주문번호를 10초간 표시한 뒤 대기 화면으로(설계서 SCR-06: 남은 시간 표시)
+const DONE_SEC = 10;
+function countdownHome(sec) {
+  $("done-sec").textContent = sec;
+  if (sec <= 0) return goHome();
+  setTimeout(() => countdownHome(sec - 1), 1000);
+}
+
 function show(id) {
   ["scr-02", "scr-04", "scr-05", "scr-06"].forEach((s) => ($(s).hidden = s !== id));
   document.querySelector("main").dataset.screen = id.toUpperCase();
@@ -127,7 +135,7 @@ async function pay(method) {
     S.cart = []; persist();
     $("order-no").textContent = r.order_no;
     show("scr-06");
-    setTimeout(goHome, 15000);
+    countdownHome(DONE_SEC);
   } catch (e) {
     $("pay-error").textContent = e.message;
     buttons.forEach((b) => (b.disabled = false));
