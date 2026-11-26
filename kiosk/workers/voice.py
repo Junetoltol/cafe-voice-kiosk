@@ -47,7 +47,9 @@ class VoiceRecognitionWorker:
             raise ValueError("모델 폴더 경로가 필요합니다.")
         from faster_whisper import WhisperModel
 
-        self.model = WhisperModel(str(path), local_files_only=True)
+        # D-02: 매장 PC는 CPU로 돌린다. 기본값(auto)은 NVIDIA GPU가 있으면 CUDA를 고르는데,
+        # CUDA 라이브러리(cublas)가 없는 PC에서는 인식할 때 오류가 나서 음성 주문이 503이 된다.
+        self.model = WhisperModel(str(path), device="cpu", local_files_only=True)
 
     def transcribe(self, wav_bytes):
         with BytesIO(wav_bytes) as audio:
