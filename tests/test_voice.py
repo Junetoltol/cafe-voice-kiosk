@@ -197,3 +197,15 @@ class DemoVoiceTests(unittest.TestCase):
         self.assertNotIn('home-big', html)
         script = (Path(__file__).parents[1] / "kiosk/static/js/voice.js").read_text(encoding="utf-8")
         self.assertIn("initBigText();", script)
+
+
+class ForeignMenuAliasTests(unittest.TestCase):
+    setUp = DemoVoiceTests.setUp
+
+    def test_TC_FR_V05_foreign_menu_aliases(self):
+        """외래어 메뉴는 손님이 줄여 말하거나 다르게 적힌 이름으로도 잡힌다."""
+        for text, name in [("크로크 하나", "크로크무슈"), ("크로크무쉬 하나", "크로크무슈"),
+                           ("캐모마일 하나", "카모마일"), ("당근라페 하나", "당근라페샌드위치")]:
+            with self.subTest(text=text):
+                items = self.client.post("/voice/match", json={"text": text}).get_json()["items"]
+                self.assertEqual([item["name"] for item in items], [name])
