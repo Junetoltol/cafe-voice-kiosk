@@ -227,6 +227,37 @@ class VoiceWorkerDeviceTests(unittest.TestCase):
                 sys.modules["faster_whisper"] = original
         self.assertEqual(calls.get("device"), "cpu")
         self.assertTrue(calls.get("local_files_only"))
+
+    def test_TC_PER_02_worker_uses_int8_and_physical_cores(self):
+        """PER-02: CPU에서 3초 안에 인식하도록 int8과 물리 코어 수만큼의 스레드를 쓴다."""
+        import sys
+        import tempfile
+        import types
+        from unittest.mock import patch
+        from kiosk.workers import voice
+
+        calls = {}
+
+        class FakeModel:
+            def __init__(self, path, **kwargs):
+                calls.update(kwargs)
+
+        fake = types.ModuleType("faster_whisper")
+        fake.WhisperModel = FakeModel
+        original = sys.modules.get("faster_whisper")
+        sys.modules["faster_whisper"] = fake
+        try:
+            with tempfile.TemporaryDirectory() as folder, patch.object(voice.os, "cpu_count", return_value=16):
+                voice.VoiceRecognitionWorker(folder)
+        finally:
+            if original is None:
+                del sys.modules["faster_whisper"]
+            else:
+                sys.modules["faster_whisper"] = original
+        self.assertEqual(calls.get("compute_type"), "int8")
+        self.assertEqual(calls.get("cpu_threads"), 8)
+        with patch.object(voice.os, "cpu_count", return_value=None):
+            self.assertEqual(voice.cpu_threads(), 1)
 class ForeignMenuAliasTests(unittest.TestCase):
     setUp = DemoVoiceTests.setUp
 
