@@ -15,6 +15,7 @@ models/
 *.wav
 *.webm
 *.pdf
+!docs/reports/*.pdf
 .DS_Store
 
 # 로컬 API 키 및 인증 정보
