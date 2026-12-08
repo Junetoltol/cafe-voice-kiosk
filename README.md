@@ -418,4 +418,4 @@ python -m kiosk.launcher --customer-position 1920,0 --staff-position 0,0 # 시�
 
 - [요구사항과 구현 위치](docs/requirements.md) · [개발 로드맵](docs/roadmap.md) · [설계 TODO](docs/todo.md)
 - [시스템 구성도](docs/architecture.png)
-- [최종 보고서 (공유 문서)](https://docs.google.com/document/d/1aUDYTsmDvCONqI0O2dJpZmFsx1C5HDAizYjJmUsPUPI/edit)
+- [최종 보고서 (PDF)](docs/reports/4-final-report.pdf)
