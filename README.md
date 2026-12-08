@@ -16,10 +16,20 @@
   <img src="docs/awards/prize.jpg" alt="장려상 상금 300,000원" height="360">
 </p>
 
+## 📄 과제 문서
+
+| 단계 | 문서 | 제출일 |
+|---|---|---|
+| 1 | [개발 계획서](docs/reports/1-plan.pdf) | 2026. 9. 22. |
+| 2 | [요구분석 명세서](docs/reports/2-requirements.pdf) | 2026. 10. 12. |
+| 3 | [설계서](docs/reports/3-design.pdf) | 2026. 11. 10. |
+| 4 | [최종 보고서](docs/reports/4-final-report.pdf) | 2026. 12. 1. |
+| 5 | [최종 발표 자료](docs/reports/5-final-presentation.pdf) | 2026. 12. 2. |
+
 - 기술: Python 3.10 이상, Flask, HTML·CSS·JavaScript(프레임워크 없음), SQLite, faster-whisper(선택)
 - 설계 기준 환경: Windows 10/11, Chrome 또는 Edge, 24인치 세로 터치 모니터(1080×1920) + 직원용 보조 모니터 (설계서 2.1 표 5)
 - 시연·시험 환경: 터치 모니터가 없어서 **노트북 터치스크린** 또는 **태블릿을 노트북의 확장 터치 화면**으로 씁니다 → [10. 시연·시험 화면](#10-시연시험-화면-터치-모니터-대체)
-- **최종 제출: 12/1(화)** · 보고서 공유 문서: [최종 보고서](https://docs.google.com/document/d/1aUDYTsmDvCONqI0O2dJpZmFsx1C5HDAizYjJmUsPUPI/edit)
+- **최종 제출: 12/1(화)** · 최종 보고서: [PDF](docs/reports/4-final-report.pdf) (전체 산출물은 아래 [과제 문서](#-과제-문서))
 
 > **처음 읽는 사람은 [1. 규칙](#1-한눈에-보는-규칙-꼭-지켜-주세요)과 [2. 고정된 결정](#2-바꾸지-않는-것-설계서에서-확정)을 먼저 읽어 주세요.** 각자 다르게 이해하고 만들면 11/24 통합에서 하루 이상을 잃습니다.
 
